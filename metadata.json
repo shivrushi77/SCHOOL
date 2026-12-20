@@ -1,0 +1,6 @@
+{
+  "name": "कन्या शाळा सुलतानपूर",
+  "description": "जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर - शाळा व्यवस्थापन, दाखल खारीज रजिस्टर, प्रमाणपत्र PDF, शालेय पोषण आहार, दैनिक उपस्थिती, एआय सहाय्यक व ऑटो-सिंक प्रणाली",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

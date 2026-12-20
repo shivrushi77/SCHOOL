@@ -1,0 +1,381 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSchoolProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 200 &&
+             data.udise is string && data.udise.size() <= 30 &&
+             optStr(data, 'taluka', 100) &&
+             optStr(data, 'district', 100) &&
+             optStr(data, 'kendra', 100) &&
+             optStr(data, 'phone', 30) &&
+             optStr(data, 'email', 120) &&
+             optStr(data, 'adminPin', 20) &&
+             (!('pat1to5' in data) || (data.pat1to5 is int && data.pat1to5 >= 0 && data.pat1to5 <= 5000)) &&
+             (!('pat6to8' in data) || (data.pat6to8 is int && data.pat6to8 >= 0 && data.pat6to8 <= 5000)) &&
+             (!('rate1to5' in data) || (data.rate1to5 is number && data.rate1to5 >= 0 && data.rate1to5 <= 1000)) &&
+             (!('rate6to8' in data) || (data.rate6to8 is number && data.rate6to8 >= 0 && data.rate6to8 <= 1000)) &&
+             (!('cooks' in data) || (data.cooks is list && data.cooks.size() <= 20 && (data.cooks.size() == 0 || data.cooks[0] is map))) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudentRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.regNo is string && data.regNo.size() >= 1 && data.regNo.size() <= 40 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 160 &&
+             (!('serialNo' in data) || (data.serialNo is string && data.serialNo.size() <= 30)) &&
+             (!('penId' in data) || (data.penId is string && data.penId.size() <= 30)) &&
+             (!('aadhaar' in data) || (data.aadhaar is string && data.aadhaar.size() <= 30)) &&
+             (!('prefix' in data) || (data.prefix is string && data.prefix.size() <= 30)) &&
+             (!('fatherName' in data) || (data.fatherName is string && data.fatherName.size() <= 160)) &&
+             (!('motherName' in data) || (data.motherName is string && data.motherName.size() <= 160)) &&
+             (!('parentMobile' in data) || (data.parentMobile is string && data.parentMobile.size() <= 20)) &&
+             (!('altMobile' in data) || (data.altMobile is string && data.altMobile.size() <= 20)) &&
+             (!('nationality' in data) || (data.nationality is string && data.nationality.size() <= 60)) &&
+             (!('motherTongue' in data) || (data.motherTongue is string && data.motherTongue.size() <= 60)) &&
+             (!('religion' in data) || (data.religion is string && data.religion.size() <= 60)) &&
+             (!('caste' in data) || (data.caste is string && data.caste.size() <= 80)) &&
+             (!('subCaste' in data) || (data.subCaste is string && data.subCaste.size() <= 80)) &&
+             (!('birthPlace' in data) || (data.birthPlace is string && data.birthPlace.size() <= 120)) &&
+             (!('birthTaluka' in data) || (data.birthTaluka is string && data.birthTaluka.size() <= 100)) &&
+             (!('birthDistrict' in data) || (data.birthDistrict is string && data.birthDistrict.size() <= 100)) &&
+             (!('dobFormatted' in data) || (data.dobFormatted is string && data.dobFormatted.size() <= 30)) &&
+             (!('dobWords' in data) || (data.dobWords is string && data.dobWords.size() <= 200)) &&
+             (!('prevSchool' in data) || (data.prevSchool is string && data.prevSchool.size() <= 200)) &&
+             (!('prevClass' in data) || (data.prevClass is string && data.prevClass.size() <= 40)) &&
+             (!('admDate' in data) || (data.admDate is string && data.admDate.size() <= 30)) &&
+             (!('admClass' in data) || (data.admClass is string && data.admClass.size() <= 40)) &&
+             (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 40)) &&
+             (!('progress' in data) || (data.progress is string && data.progress.size() <= 60)) &&
+             (!('conduct' in data) || (data.conduct is string && data.conduct.size() <= 60)) &&
+             (!('leaveDate' in data) || (data.leaveDate is string && data.leaveDate.size() <= 30)) &&
+             (!('currentClass' in data) || (data.currentClass is string && data.currentClass.size() <= 40)) &&
+             (!('studyingSince' in data) || (data.studyingSince is string && data.studyingSince.size() <= 200)) &&
+             (!('leaveReason' in data) || (data.leaveReason is string && data.leaveReason.size() <= 200)) &&
+             (!('remark' in data) || (data.remark is string && data.remark.size() <= 300)) &&
+             (!('issueDate' in data) || (data.issueDate is string && data.issueDate.size() <= 30)) &&
+             (!('issuePlace' in data) || (data.issuePlace is string && data.issuePlace.size() <= 120)) &&
+             (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 250000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyAttendance(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+             data.records is map && data.records.size() <= 1000 &&
+             (!('presentCount' in data) || (data.presentCount is int && data.presentCount >= 0)) &&
+             (!('absentCount' in data) || (data.absentCount is int && data.absentCount >= 0)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPoshanMonth(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.monthKey is string && data.monthKey.size() >= 5 && data.monthKey.size() <= 30 &&
+             optStr(data, 'riceDate', 30) &&
+             optStr(data, 'grocDate', 30) &&
+             (!('fundOp' in data) || data.fundOp is number) &&
+             (!('fundRec' in data) || data.fundRec is number) &&
+             (!('demandDays' in data) || data.demandDays is int) &&
+             (!('stock' in data) || (data.stock is map && data.stock.size() <= 30)) &&
+             (!('days' in data) || (data.days is map && data.days.size() <= 32)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPoshanConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.weekPattern is string && data.weekPattern.size() <= 40 &&
+             (!('masterNorms1to5' in data) || (data.masterNorms1to5 is map && data.masterNorms1to5.size() <= 30)) &&
+             (!('masterNorms6to8' in data) || (data.masterNorms6to8 is map && data.masterNorms6to8.size() <= 30)) &&
+             data.recipes is list && data.recipes.size() <= 30 && (data.recipes.size() == 0 || data.recipes[0] is map) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomReport(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             optStr(data, 'subtitle', 250) &&
+             optStr(data, 'category', 80) &&
+             data.orientation is string && (data.orientation == 'portrait' || data.orientation == 'landscape') &&
+             data.dataSource is string && data.dataSource.size() <= 60 &&
+             optStr(data, 'headerNote', 500) &&
+             optStr(data, 'footerLeft', 150) &&
+             optStr(data, 'footerRight', 150) &&
+             data.columns is list && data.columns.size() <= 25 && (data.columns.size() == 0 || data.columns[0] is map) &&
+             (!('rows' in data) || (data.rows is list && data.rows.size() <= 150 && (data.rows.size() == 0 || data.rows[0] is map))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApplication(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             optStr(data, 'recipient', 250) &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300 &&
+             data.bodyText is string && data.bodyText.size() >= 1 && data.bodyText.size() <= 20000 &&
+             optStr(data, 'category', 80) &&
+             optStr(data, 'relatedStudentName', 160) &&
+             optStr(data, 'issueDate', 30) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 5000 &&
+             data.noticeDate is string && data.noticeDate.size() >= 1 && data.noticeDate.size() <= 40 &&
+             optStr(data, 'category', 60) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeacherRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160 &&
+             optStr(data, 'serialNo', 20) &&
+             optStr(data, 'designation', 100) &&
+             optStr(data, 'currentPostJoinDate', 40) &&
+             optStr(data, 'basicPay', 40) &&
+             optStr(data, 'caste', 80) &&
+             optStr(data, 'dob', 40) &&
+             optStr(data, 'deptJoinDate', 40) &&
+             optStr(data, 'psArrivalDate', 40) &&
+             optStr(data, 'thisSchoolJoinDate', 40) &&
+             optStr(data, 'prevSchoolPs', 200) &&
+             optStr(data, 'nativePlacePs', 160) &&
+             optStr(data, 'distanceKm', 40) &&
+             optStr(data, 'eduQualification', 120) &&
+             optStr(data, 'profQualification', 120) &&
+             optStr(data, 'msCit', 30) &&
+             optStr(data, 'disabilityType', 80) &&
+             optStr(data, 'interDistrictTransferDate', 40) &&
+             optStr(data, 'staysAtHq', 30) &&
+             optStr(data, 'currentClass', 40) &&
+             optStr(data, 'lastYearClassResult', 80) &&
+             optStr(data, 'signatureNote', 80) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBhattaRegister(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.accountHead is string && data.accountHead.size() >= 1 && data.accountHead.size() <= 160 &&
+             optStr(data, 'accountHeadShort', 40) &&
+             optStr(data, 'month1Label', 80) &&
+             optStr(data, 'month2Label', 80) &&
+             (!('ratePerDay' in data) || (data.ratePerDay is number && data.ratePerDay >= 0 && data.ratePerDay <= 500)) &&
+             (!('rows' in data) || (data.rows is list && data.rows.size() <= 200 && (data.rows.size() == 0 || data.rows[0] is map))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJatvarReport(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 40 &&
+             optStr(data, 'noteText', 400) &&
+             (!('casteRows' in data) || (data.casteRows is list && data.casteRows.size() <= 20 && (data.casteRows.size() == 0 || data.casteRows[0] is map))) &&
+             (!('minorityRows' in data) || (data.minorityRows is list && data.minorityRows.size() <= 20 && (data.minorityRows.size() == 0 || data.minorityRows[0] is map))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      match /profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(profileId) &&
+                         incoming().keys().hasAll(['userId', 'schoolName', 'udise', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'schoolName', 'taluka', 'district', 'kendra', 'udise', 'phone', 'email', 'pat1to5', 'pat6to8', 'rate1to5', 'rate6to8', 'adminPin', 'cooks', 'updatedAt']) &&
+                         isValidSchoolProfile(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(profileId) &&
+                         incoming().userId == existing().userId &&
+                         isValidSchoolProfile(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'taluka', 'district', 'kendra', 'udise', 'phone', 'email', 'pat1to5', 'pat6to8', 'rate1to5', 'rate6to8', 'adminPin', 'cooks', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(studentId) &&
+                         incoming().keys().hasAll(['userId', 'regNo', 'studentName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'regNo', 'serialNo', 'penId', 'aadhaar', 'prefix', 'studentName', 'fatherName', 'motherName', 'parentMobile', 'altMobile', 'nationality', 'motherTongue', 'religion', 'caste', 'subCaste', 'birthPlace', 'birthTaluka', 'birthDistrict', 'dobFormatted', 'dobWords', 'prevSchool', 'prevClass', 'admDate', 'admClass', 'academicYear', 'progress', 'conduct', 'leaveDate', 'currentClass', 'studyingSince', 'leaveReason', 'remark', 'issueDate', 'issuePlace', 'photoBase64', 'createdAt', 'updatedAt']) &&
+                         isValidStudentRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(studentId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStudentRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['regNo', 'serialNo', 'penId', 'aadhaar', 'prefix', 'studentName', 'fatherName', 'motherName', 'parentMobile', 'altMobile', 'nationality', 'motherTongue', 'religion', 'caste', 'subCaste', 'birthPlace', 'birthTaluka', 'birthDistrict', 'dobFormatted', 'dobWords', 'prevSchool', 'prevClass', 'admDate', 'admClass', 'academicYear', 'progress', 'conduct', 'leaveDate', 'currentClass', 'studyingSince', 'leaveReason', 'remark', 'issueDate', 'issuePlace', 'photoBase64', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      match /attendance/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(dateKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(dateKey) &&
+                         incoming().keys().hasAll(['userId', 'dateKey', 'records', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateKey', 'records', 'presentCount', 'absentCount', 'updatedAt']) &&
+                         isValidDailyAttendance(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(dateKey) &&
+                         incoming().userId == existing().userId &&
+                         isValidDailyAttendance(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'records', 'presentCount', 'absentCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(dateKey);
+      }
+
+      match /poshanMonths/{monthKey} {
+        allow get: if isOwner(userId) && isValidId(monthKey);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(monthKey) &&
+                         incoming().keys().hasAll(['userId', 'monthKey', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'monthKey', 'riceDate', 'grocDate', 'fundOp', 'fundRec', 'demandDays', 'stock', 'days', 'updatedAt']) &&
+                         isValidPoshanMonth(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(monthKey) &&
+                         incoming().userId == existing().userId &&
+                         isValidPoshanMonth(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['monthKey', 'riceDate', 'grocDate', 'fundOp', 'fundRec', 'demandDays', 'stock', 'days', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(monthKey);
+      }
+
+      match /poshanConfig/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(configId) &&
+                         incoming().keys().hasAll(['userId', 'weekPattern', 'recipes', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'weekPattern', 'masterNorms1to5', 'masterNorms6to8', 'recipes', 'updatedAt']) &&
+                         isValidPoshanConfig(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(configId) &&
+                         incoming().userId == existing().userId &&
+                         isValidPoshanConfig(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['weekPattern', 'masterNorms1to5', 'masterNorms6to8', 'recipes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      match /customReports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reportId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'orientation', 'dataSource', 'columns', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subtitle', 'category', 'orientation', 'dataSource', 'headerNote', 'footerLeft', 'footerRight', 'columns', 'rows', 'createdAt', 'updatedAt']) &&
+                         isValidCustomReport(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(reportId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCustomReport(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'category', 'orientation', 'dataSource', 'headerNote', 'footerLeft', 'footerRight', 'columns', 'rows', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /applications/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(appId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'subject', 'bodyText', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'recipient', 'subject', 'bodyText', 'category', 'relatedStudentName', 'issueDate', 'createdAt', 'updatedAt']) &&
+                         isValidApplication(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(appId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidApplication(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'recipient', 'subject', 'bodyText', 'category', 'relatedStudentName', 'issueDate', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(appId);
+      }
+
+      match /notices/{noticeId} {
+        allow get: if isOwner(userId) && isValidId(noticeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noticeId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'noticeDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'noticeDate', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidNotice(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(noticeId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidNotice(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'noticeDate', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noticeId);
+      }
+
+      match /teachers/{teacherId} {
+        allow get: if isOwner(userId) && isValidId(teacherId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(teacherId) &&
+                         incoming().keys().hasAll(['userId', 'fullName', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'serialNo', 'fullName', 'designation', 'currentPostJoinDate', 'basicPay', 'caste', 'dob', 'deptJoinDate', 'psArrivalDate', 'thisSchoolJoinDate', 'prevSchoolPs', 'nativePlacePs', 'distanceKm', 'eduQualification', 'profQualification', 'msCit', 'disabilityType', 'interDistrictTransferDate', 'staysAtHq', 'currentClass', 'lastYearClassResult', 'signatureNote', 'createdAt', 'updatedAt']) &&
+                         isValidTeacherRecord(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(teacherId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTeacherRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['serialNo', 'fullName', 'designation', 'currentPostJoinDate', 'basicPay', 'caste', 'dob', 'deptJoinDate', 'psArrivalDate', 'thisSchoolJoinDate', 'prevSchoolPs', 'nativePlacePs', 'distanceKm', 'eduQualification', 'profQualification', 'msCit', 'disabilityType', 'interDistrictTransferDate', 'staysAtHq', 'currentClass', 'lastYearClassResult', 'signatureNote', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(teacherId);
+      }
+
+      match /bhattaRegisters/{registerId} {
+        allow get: if isOwner(userId) && isValidId(registerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(registerId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'accountHead', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'accountHead', 'accountHeadShort', 'month1Label', 'month2Label', 'ratePerDay', 'rows', 'createdAt', 'updatedAt']) &&
+                         isValidBhattaRegister(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(registerId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidBhattaRegister(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'accountHead', 'accountHeadShort', 'month1Label', 'month2Label', 'ratePerDay', 'rows', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(registerId);
+      }
+
+      match /jatvarReports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reportId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'academicYear', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'academicYear', 'noteText', 'casteRows', 'minorityRows', 'createdAt', 'updatedAt']) &&
+                         isValidJatvarReport(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(reportId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidJatvarReport(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'academicYear', 'noteText', 'casteRows', 'minorityRows', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+    }
+  }
+}

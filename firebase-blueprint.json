@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Permanent school profile, UDISE, contact info, admin PIN, and PM Poshan cooks metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "schoolName": { "type": "string", "description": "Full Marathi school name" },
+        "taluka": { "type": "string" },
+        "district": { "type": "string" },
+        "kendra": { "type": "string" },
+        "udise": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "pat1to5": { "type": "integer" },
+        "pat6to8": { "type": "integer" },
+        "rate1to5": { "type": "number" },
+        "rate6to8": { "type": "number" },
+        "adminPin": { "type": "string" },
+        "cooks": { "type": "array", "description": "List of PM POSHAN cook maps" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "schoolName", "udise", "updatedAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "General Register (दाखल खारीज रजिस्टर) student record used for LC, Bonafide, Nirgam, Attendance, and Poshan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "regNo": { "type": "string" },
+        "serialNo": { "type": "string" },
+        "penId": { "type": "string" },
+        "aadhaar": { "type": "string" },
+        "prefix": { "type": "string" },
+        "studentName": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "parentMobile": { "type": "string" },
+        "altMobile": { "type": "string" },
+        "nationality": { "type": "string" },
+        "motherTongue": { "type": "string" },
+        "religion": { "type": "string" },
+        "caste": { "type": "string" },
+        "subCaste": { "type": "string" },
+        "birthPlace": { "type": "string" },
+        "birthTaluka": { "type": "string" },
+        "birthDistrict": { "type": "string" },
+        "dobFormatted": { "type": "string" },
+        "dobWords": { "type": "string" },
+        "prevSchool": { "type": "string" },
+        "prevClass": { "type": "string" },
+        "admDate": { "type": "string" },
+        "admClass": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "progress": { "type": "string" },
+        "conduct": { "type": "string" },
+        "leaveDate": { "type": "string" },
+        "currentClass": { "type": "string" },
+        "studyingSince": { "type": "string" },
+        "leaveReason": { "type": "string" },
+        "remark": { "type": "string" },
+        "issueDate": { "type": "string" },
+        "issuePlace": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "regNo", "studentName", "createdAt", "updatedAt"]
+    },
+    "DailyAttendance": {
+      "title": "DailyAttendance",
+      "description": "Daily attendance map per date key (YYYY-MM-DD)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "records": { "type": "object", "description": "Map of studentId to P or A" },
+        "presentCount": { "type": "integer" },
+        "absentCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "records", "updatedAt"]
+    },
+    "PoshanMonth": {
+      "title": "PoshanMonth",
+      "description": "PM POSHAN monthly daily entries, stock opening/received, and financial summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "riceDate": { "type": "string" },
+        "grocDate": { "type": "string" },
+        "fundOp": { "type": "number" },
+        "fundRec": { "type": "number" },
+        "demandDays": { "type": "integer" },
+        "stock": { "type": "object", "description": "Map of itemKey to {opening, received}" },
+        "days": { "type": "object", "description": "Map of day number string to day entry map" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthKey", "updatedAt"]
+    },
+    "PoshanConfig": {
+      "title": "PoshanConfig",
+      "description": "PM POSHAN recipes, week pattern, and shortcut master norms",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weekPattern": { "type": "string" },
+        "masterNorms1to5": { "type": "object" },
+        "masterNorms6to8": { "type": "object" },
+        "recipes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weekPattern", "recipes", "updatedAt"]
+    },
+    "CustomReportTemplate": {
+      "title": "CustomReportTemplate",
+      "description": "Admin-defined and customizable report templates with linked module data or custom rows",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "category": { "type": "string" },
+        "orientation": { "type": "string" },
+        "dataSource": { "type": "string" },
+        "headerNote": { "type": "string" },
+        "footerLeft": { "type": "string" },
+        "footerRight": { "type": "string" },
+        "columns": { "type": "array" },
+        "rows": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "orientation", "dataSource", "columns", "createdAt", "updatedAt"]
+    },
+    "SavedApplication": {
+      "title": "SavedApplication",
+      "description": "AI & voice generated official Marathi school applications, letters, and certificates",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "recipient": { "type": "string" },
+        "subject": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "category": { "type": "string" },
+        "relatedStudentName": { "type": "string" },
+        "issueDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "bodyText", "createdAt", "updatedAt"]
+    },
+    "SchoolNotice": {
+      "title": "SchoolNotice",
+      "description": "School notices, circulars, and Dinvishesh entries",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "noticeDate": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "noticeDate", "createdAt", "updatedAt"]
+    },
+    "TeacherRecord": {
+      "title": "TeacherRecord",
+      "description": "Working teacher detailed information (A Namuna / अ नमुना)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "serialNo": { "type": "string" },
+        "fullName": { "type": "string" },
+        "designation": { "type": "string" },
+        "currentPostJoinDate": { "type": "string" },
+        "basicPay": { "type": "string" },
+        "caste": { "type": "string" },
+        "dob": { "type": "string" },
+        "deptJoinDate": { "type": "string" },
+        "psArrivalDate": { "type": "string" },
+        "thisSchoolJoinDate": { "type": "string" },
+        "prevSchoolPs": { "type": "string" },
+        "nativePlacePs": { "type": "string" },
+        "distanceKm": { "type": "string" },
+        "eduQualification": { "type": "string" },
+        "profQualification": { "type": "string" },
+        "msCit": { "type": "string" },
+        "disabilityType": { "type": "string" },
+        "interDistrictTransferDate": { "type": "string" },
+        "staysAtHq": { "type": "string" },
+        "currentClass": { "type": "string" },
+        "lastYearClassResult": { "type": "string" },
+        "signatureNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "createdAt", "updatedAt"]
+    },
+    "BhattaRegister": {
+      "title": "BhattaRegister",
+      "description": "Student attendance allowance (उपस्थिती भत्ता) register by account head and month pair",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "accountHead": { "type": "string" },
+        "accountHeadShort": { "type": "string" },
+        "month1Label": { "type": "string" },
+        "month2Label": { "type": "string" },
+        "ratePerDay": { "type": "number" },
+        "rows": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "accountHead", "createdAt", "updatedAt"]
+    },
+    "JatvarReport": {
+      "title": "JatvarReport",
+      "description": "Caste-wise student enrollment & minority student summary tables (जातवार अहवाल)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "noteText": { "type": "string" },
+        "casteRows": { "type": "array" },
+        "minorityRows": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "academicYear", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/SchoolProfile" },
+      "description": "School configuration and profile document"
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "General Register student records"
+    },
+    "/users/{userId}/attendance/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyAttendance" },
+      "description": "Daily student attendance by YYYY-MM-DD date key"
+    },
+    "/users/{userId}/poshanMonths/{monthKey}": {
+      "schema": { "$ref": "#/entities/PoshanMonth" },
+      "description": "Monthly PM POSHAN entries and stock"
+    },
+    "/users/{userId}/poshanConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PoshanConfig" },
+      "description": "PM POSHAN recipes and master norms"
+    },
+    "/users/{userId}/customReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CustomReportTemplate" },
+      "description": "Admin customizable report definitions and rows"
+    },
+    "/users/{userId}/applications/{appId}": {
+      "schema": { "$ref": "#/entities/SavedApplication" },
+      "description": "AI & voice drafted official applications and letters"
+    },
+    "/users/{userId}/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/SchoolNotice" },
+      "description": "School notices and Dinvishesh"
+    },
+    "/users/{userId}/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherRecord" },
+      "description": "Working teachers detailed register (A Namuna)"
+    },
+    "/users/{userId}/bhattaRegisters/{registerId}": {
+      "schema": { "$ref": "#/entities/BhattaRegister" },
+      "description": "Attendance Bhatta registers by account head"
+    },
+    "/users/{userId}/jatvarReports/{reportId}": {
+      "schema": { "$ref": "#/entities/JatvarReport" },
+      "description": "Caste-wise & minority enrollment reports"
+    }
+  }
+}

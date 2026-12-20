@@ -1,0 +1,3381 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर - दाखल खारीज रजिस्टर प्रणाली</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) for reading/writing Excel files -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Noto Sans Devanagari for crisp Marathi rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-mr: 'Noto Sans Devanagari', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-mr);
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbar for horizontal preview on mobile */
+    .preview-scroll-container::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .preview-scroll-container::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 6px;
+    }
+    .preview-scroll-container::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 6px;
+    }
+
+    /* Official Certificate Paper Styling */
+    .cert-sheet {
+      background: #ffffff;
+      color: #000000;
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+      margin: 0 auto;
+      box-sizing: border-box;
+      transition: width 0.25s ease, min-height 0.25s ease;
+    }
+
+    .cert-sheet.portrait-mode {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 10mm 12mm;
+    }
+
+    .cert-sheet.landscape-mode {
+      width: 297mm;
+      min-height: 210mm;
+      padding: 10mm 12mm;
+    }
+
+    /* Digit boxes for PEN ID and Aadhaar */
+    .digit-box-group {
+      display: inline-flex;
+      border-top: 1.5px solid #000;
+      border-left: 1.5px solid #000;
+    }
+    .digit-box {
+      width: 24px;
+      height: 26px;
+      border-right: 1.5px solid #000;
+      border-bottom: 1.5px solid #000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* Pravesh Nirgam Extract Table */
+    .nirgam-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .nirgam-table th,
+    .nirgam-table td {
+      border: 1.5px solid #000000;
+      padding: 6px 4px;
+      text-align: center;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .nirgam-table th {
+      font-weight: 700;
+      font-size: 11.5px;
+      line-height: 1.35;
+      background-color: #ffffff;
+    }
+    .nirgam-table td {
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* Dynamic Print Page Style Container */
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        background: transparent !important;
+      }
+      .cert-sheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 4mm 6mm !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-orientation">@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-box" class="no-print hidden fixed top-4 right-4 z-50 max-w-sm rounded-xl shadow-lg px-4 py-3 text-sm font-bold text-white transition-all duration-300"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-extrabold text-slate-900 mb-2">खात्री करा</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">रद्द करा</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">होय, पुढे जा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top App Header (Hidden on Print) -->
+  <header class="no-print bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 id="header-school-name" class="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+            जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर
+          </h1>
+          <p class="text-xs text-blue-200">
+            पं.स. <span id="header-taluka">लोणार</span>, जि.प. <span id="header-district">बुलढाणा</span> • यु.डायस: <span id="header-udise">27040601902</span>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openCloudSyncSetup()" id="sync-status-badge" title="सिंक सेटिंग्ज उघडण्यासाठी क्लिक करा" class="cursor-pointer inline-flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/50 text-amber-100 text-xs font-bold px-3 py-1.5 rounded-full transition">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> सिंक तपासत आहे... ⚙️
+          </button>
+          <span id="record-count-badge" class="bg-white/15 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+            एकूण नोंदी: 0
+          </span>
+          <button type="button" onclick="toggleSchoolSettings()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
+            ⚙️ शाळा माहिती
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible School Settings & Cloud Sync Panel -->
+      <div id="school-settings-panel" class="hidden mt-3 pt-3 border-t border-white/20 bg-indigo-950/60 rounded-xl p-3 sm:p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-amber-300">शाळेची कायमस्वरूपी माहिती व क्लाउड सिंक सेटिंग्ज</h2>
+          <button type="button" onclick="toggleSchoolSettings()" class="text-xs text-blue-200 hover:text-white">बंद करा ✕</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-slate-900">
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">शाळेचे नाव</label>
+            <input type="text" id="set_schoolName" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">पं.स. / तालुका</label>
+            <input type="text" id="set_taluka" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">जि.प. / जिल्हा</label>
+            <input type="text" id="set_district" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">शाळेचा यु.डायस नं.</label>
+            <input type="text" id="set_udise" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">फोन नंबर</label>
+            <input type="text" id="set_phone" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-blue-100 mb-1">ई-मेल आयडी</label>
+            <input type="text" id="set_email" class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+          </div>
+        </div>
+
+        <!-- Multi-Device Cloud Sync Configuration (Firebase & Google Sheets) -->
+        <div class="mt-4 pt-3 border-t border-white/20">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-emerald-300">
+              ☁️ अनेक डिव्हाइसवर डेटा सिंक सेटअप (झटपट सिंक / Firebase / Google Sheet)
+            </h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="testCloudSyncNow()" class="text-xs bg-amber-300 hover:bg-amber-200 text-slate-950 px-2.5 py-1 rounded-lg font-extrabold shadow">
+                ⚡ सिंक आत्ताच तपासा (Test Sync)
+              </button>
+              <button type="button" onclick="copySyncShareLink()" class="text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg font-extrabold shadow">
+                🔗 दुसऱ्या मोबाईलसाठी सिंक लिंक कॉपी करा
+              </button>
+              <button type="button" onclick="toggleCloudHelpGuide()" class="text-xs bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg font-bold">
+                ❓ सिंक कसे जोडावे?
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Sync Diagnostic Status Box -->
+          <div id="sync-diagnostic-box" class="mb-3 p-2.5 rounded-xl bg-slate-950/80 border border-emerald-400/40 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
+            <span id="sync-diagnostic-text">📡 सिंक स्थिती तपासत आहे...</span>
+            <button type="button" onclick="pullFromCloudNow()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+              ⬇️ क्लाउडवरून डेटा आणा
+            </button>
+          </div>
+
+          <div id="cloud-help-guide" class="mb-3 p-3 rounded-xl bg-slate-900/90 border border-indigo-400/40 text-xs text-blue-100 space-y-1.5 leading-relaxed">
+            <p class="font-bold text-amber-300">सर्व शिक्षकांच्या मोबाईलवर एकच डेटा चालू ठेवण्यासाठी ३ सोपे मार्ग:</p>
+            <p><strong>१) झटपट ऑटो-सिंक (कोणत्याही पासवर्डशिवाय):</strong> खालील <strong>शाळा सिंक कोड (Room ID)</strong> सर्व शिक्षकांच्या मोबाईलमध्ये एकच ठेवा (किंवा वरचे <em>'सिंक लिंक कॉपी करा'</em> बटण दाबून WhatsApp वर पाठवा). डेटा आपोआप सर्व मोबाईलवर सिंक होईल!</p>
+            <p><strong>२) Google Firebase (कायमस्वरूपी मोफत डेटाबेस):</strong> तुमचा स्वतःचा <code>firebaseConfig</code> (JSON) खाली पेस्ट केल्यास Google च्या सर्व्हरवर रिअल-टाइम सिंक होते.</p>
+            <p><strong>३) Google Sheet:</strong> तुमच्या Google Drive मधील Google Sheet चा Apps Script Web App URL खाली पेस्ट करा.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-slate-900">
+            <div>
+              <label class="block text-xs font-semibold text-blue-100 mb-1">शाळा सिंक कोड (Room ID - सर्व डिव्हाइससाठी एकच)</label>
+              <input type="text" id="set_syncRoomId" placeholder="उदा. kanya-shala-sultanpur-27040601902" class="w-full rounded-xl px-3 py-2 text-sm font-mono bg-white border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-blue-100 mb-1">Google Sheets Web App URL (ऐच्छिक)</label>
+              <input type="url" id="set_googleSheetUrl" placeholder="https://script.google.com/macros/s/..." class="w-full rounded-xl px-3 py-2 text-sm bg-white border border-slate-300" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-semibold text-blue-100 mb-1">Firebase Config (JSON स्वरूपात पेस्ट करा - ऐच्छिक)</label>
+              <textarea id="set_customFirebaseConfig" rows="2" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full rounded-xl px-3 py-2 text-xs font-mono bg-white border border-slate-300"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap justify-end gap-2">
+          <button type="button" onclick="forcePushAllToCloud()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow">
+            🔄 सर्व डेटा आता क्लाउडवर पाठवा
+          </button>
+          <button type="button" onclick="saveSchoolSettings()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow">
+            शाळेची माहिती व सिंक सेटिंग जतन करा
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2">
+        <button type="button" id="tab-btn-form" onclick="switchTab('form')" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-indigo-900 shadow">
+          ✍️ माहिती भरा / एडिट
+        </button>
+        <button type="button" id="tab-btn-register" onclick="switchTab('register')" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white/15 text-white hover:bg-white/25">
+          📚 दाखल खारीज रजिस्टर
+        </button>
+        <button type="button" id="tab-btn-attendance" onclick="switchTab('attendance')" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white/15 text-white hover:bg-white/25">
+          ✅ दैनिक उपस्थिती व मेसेज
+        </button>
+        <button type="button" id="tab-btn-preview" onclick="switchTab('preview')" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white/15 text-white hover:bg-white/25">
+          🖨️ दाखले पहा व प्रिंट
+        </button>
+        <button type="button" id="tab-btn-backup" onclick="switchTab('backup')" class="tab-btn col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white/15 text-white hover:bg-white/25">
+          📥 ऑटो आयात / बॅकअप
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- =========================================================
+         TAB 1: DATA ENTRY & EDIT FORM (माहिती भरा / एडिट)
+         ========================================================= -->
+    <section id="tab-form" class="no-print space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
+          <div>
+            <span id="form-mode-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-1">
+              नवीन विद्यार्थी नोंदणी
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">विद्यार्थ्याची दाखल खारीज माहिती भरा</h2>
+            <p class="text-xs text-slate-500">ही माहिती एकदा भरल्यावर तिन्ही दाखले (शाळा सोडल्याचा दाखला, बोनाफाईड, प्रवेश निर्गम उतारा) आपोआप तयार होतील.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="resetFormToNew()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition">
+              + नवीन कोरा फॉर्म
+            </button>
+            <button type="button" onclick="saveStudentRecord()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow transition">
+              💾 माहिती सेव्ह करा
+            </button>
+          </div>
+        </div>
+
+        <form id="student-form" onsubmit="event.preventDefault(); saveStudentRecord();" class="space-y-6">
+          <input type="hidden" id="edit_id" value="" />
+
+          <!-- Section A: Register & ID Details -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-indigo-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-xs">१</span>
+              नोंदणी क्रमांक व ओळखपत्र तपशील
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">जनरल रजि. नं. / दा.खा. क्र. *</label>
+                <input type="text" id="f_regNo" required placeholder="उदा. 1425" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">अनु. क्र. (दाखला अनुक्रमांक)</label>
+                <input type="text" id="f_serialNo" placeholder="उदा. 01" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-red-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">१) पेन आय डी (PEN ID - ११ अंकी)</label>
+                <input type="text" id="f_penId" maxlength="11" inputmode="numeric" placeholder="११ अंकी PEN ID" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm tracking-wider font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">२) आधार कार्ड नं. (१२ अंकी)</label>
+                <input type="text" id="f_aadhaar" maxlength="12" inputmode="numeric" placeholder="१२ अंकी आधार नंबर" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm tracking-wider font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section B: Student Personal Info -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-indigo-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-xs">२</span>
+              विद्यार्थ्याची वैयक्तिक माहिती
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">अभिवादन (श्री / कु.)</label>
+                <select id="f_prefix" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="कु.">कु. (मुलगी)</option>
+                  <option value="श्री.">श्री. (मुलगा)</option>
+                  <option value="श्री / कु.">श्री / कु.</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-bold text-slate-700 mb-1">३) विद्यार्थ्याचे संपूर्ण नाव (आडनाव प्रथम किंवा पूर्ण नाव) *</label>
+                <input type="text" id="f_studentName" required placeholder="उदा. देशमुख आर्या संतोष" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">वडिलांचे संपूर्ण नाव (प्रवेश निर्गम उताऱ्यासाठी)</label>
+                <input type="text" id="f_fatherName" placeholder="उदा. संतोष रामराव देशमुख" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">४) आईचे नाव *</label>
+                <input type="text" id="f_motherName" required placeholder="उदा. सुनीता" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-emerald-900 mb-1">📱 पालकांचा WhatsApp / मोबाईल नंबर (१० अंकी - हजेरी मेसेजसाठी) *</label>
+                <input type="tel" id="f_parentMobile" maxlength="10" inputmode="numeric" placeholder="उदा. 9823249442" class="w-full rounded-xl border-2 border-emerald-400 bg-emerald-50/40 px-3.5 py-2.5 text-sm font-bold tracking-wider focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">पर्यायी मोबाईल नंबर (ऐच्छिक)</label>
+                <input type="tel" id="f_altMobile" maxlength="10" inputmode="numeric" placeholder="दुसरा नंबर असल्यास" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm tracking-wider focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">५) राष्ट्रीयत्व</label>
+                <select id="f_nationality" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="भारतीय" selected>भारतीय</option>
+                  <option value="इतर">इतर</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">६) मातृभाषा</label>
+                <select id="f_motherTongue" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="मराठी" selected>मराठी</option>
+                  <option value="हिंदी">हिंदी</option>
+                  <option value="उर्दू">उर्दू</option>
+                  <option value="बंजारा">बंजारा</option>
+                  <option value="इतर">इतर</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">७) धर्म (निंवडा)</label>
+                <select id="f_religionSelect" onchange="handleDropdownCustom('f_religionSelect', 'f_religion')" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="हिंदू" selected>हिंदू</option>
+                  <option value="बौद्ध">बौद्ध</option>
+                  <option value="मुस्लिम">मुस्लिम</option>
+                  <option value="जैन">जैन</option>
+                  <option value="ख्रिश्चन">ख्रिश्चन</option>
+                  <option value="शीख">शीख</option>
+                  <option value="CUSTOM">इतर (टाईप करा)...</option>
+                </select>
+                <input type="text" id="f_religion" value="हिंदू" placeholder="धर्म लिहा" class="hidden mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">८) जात (निंवडा किंवा टाईप करा)</label>
+                <select id="f_casteSelect" onchange="handleDropdownCustom('f_casteSelect', 'f_caste')" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="कुणबी">कुणबी</option>
+                  <option value="मराठा">मराठा</option>
+                  <option value="महार">महार</option>
+                  <option value="मातंग">मातंग</option>
+                  <option value="चांभार">चांभार</option>
+                  <option value="माळी">माळी</option>
+                  <option value="तेली">तेली</option>
+                  <option value="धनगर">धनगर</option>
+                  <option value="वंजारी">वंजारी</option>
+                  <option value="बंजारा">बंजारा</option>
+                  <option value="कोळी">कोळी</option>
+                  <option value="सुतार">सुतार</option>
+                  <option value="लोहार">लोहार</option>
+                  <option value="न्हावी">न्हावी</option>
+                  <option value="परीट">परीट</option>
+                  <option value="मुसलमान">मुसलमान</option>
+                  <option value="CUSTOM">इतर जात (टाईप करा)...</option>
+                </select>
+                <input type="text" id="f_caste" value="कुणबी" placeholder="जात लिहा" class="hidden mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">९) पोटजात</label>
+                <input type="text" id="f_subCaste" placeholder="उदा. तिरळे / किंवा रिकामे" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">१०) जन्मस्थळ (गाव/शहर)</label>
+                <input type="text" id="f_birthPlace" placeholder="उदा. सुलतानपूर" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ता. (तालुका)</label>
+                <input type="text" id="f_birthTaluka" value="लोणार" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">जि. (जिल्हा)</label>
+                <input type="text" id="f_birthDistrict" value="बुलढाणा" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section C: Date of Birth (Auto Marathi Words) -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-indigo-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-xs">३</span>
+              जन्मदिनांक तपशील (अंकी व आपोआप अक्षरी रूपांतर)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">११) इ. सनाप्रमाणे जन्मदिनांक निवडा *</label>
+                <input type="date" id="f_dobPicker" onchange="onDobPickerChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">जन्मदिनांक अंकी (DD/MM/YYYY)</label>
+                <input type="text" id="f_dobFormatted" placeholder="उदा. 15/08/2016" oninput="onDobManualTextChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">जन्मदिनांक अक्षरी (आपोआप तयार होते)</label>
+                <input type="text" id="f_dobWords" placeholder="उदा. पंधरा ऑगस्ट दोन हजार सोळा" class="w-full rounded-xl border border-slate-300 bg-amber-50/60 px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section D: Admission, Progress & Leaving Details -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-indigo-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-xs">४</span>
+              शाळा प्रवेश, प्रगती व शाळा सोडल्याचा तपशील
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१२) यापूर्वीची शाळा (निवडा किंवा लिहा)</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <select id="f_prevSchoolPreset" onchange="applyPreset('f_prevSchoolPreset', 'f_prevSchool')" class="sm:w-1/2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                    <option value="">-- पटकन निवडा --</option>
+                    <option value="अंगणवाडी केंद्र सुलतानपूर">अंगणवाडी केंद्र सुलतानपूर</option>
+                    <option value="घरून (प्रथम प्रवेश)">घरून (प्रथम प्रवेश)</option>
+                    <option value="जि.प. मराठी प्राथमिक शाळा">जि.प. मराठी प्राथमिक शाळा...</option>
+                  </select>
+                  <input type="text" id="f_prevSchool" placeholder="यापूर्वीच्या शाळेचे नाव" class="sm:w-1/2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">यापूर्वीची इयत्ता</label>
+                <select id="f_prevClass" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                  <option value="अंगणवाडी">अंगणवाडी</option>
+                  <option value="बालवाडी">बालवाडी</option>
+                  <option value="१ ली">१ ली</option>
+                  <option value="२ री">२ री</option>
+                  <option value="३ री">३ री</option>
+                  <option value="४ थी">४ थी</option>
+                  <option value="५ वी">५ वी</option>
+                  <option value="६ वी">६ वी</option>
+                  <option value="७ वी">७ वी</option>
+                  <option value="-">-</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१३) या शाळेत प्रवेश घेतल्याचा दिनांक</label>
+                <div class="flex gap-2">
+                  <input type="date" id="f_admDatePicker" onchange="syncDateInput('f_admDatePicker', 'f_admDate')" class="w-1/2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm" />
+                  <input type="text" id="f_admDate" placeholder="DD/MM/YYYY" class="w-1/2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">प्रवेश घेतलेली इयत्ता</label>
+                <select id="f_admClass" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                  <option value="१ ली" selected>१ ली</option>
+                  <option value="२ री">२ री</option>
+                  <option value="३ री">३ री</option>
+                  <option value="४ थी">४ थी</option>
+                  <option value="५ वी">५ वी</option>
+                  <option value="६ वी">६ वी</option>
+                  <option value="७ वी">७ वी</option>
+                  <option value="८ वी">८ वी</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">शैक्षणिक वर्ष (बोनाफाईडसाठी)</label>
+                <select id="f_academicYear" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="२०२६-२०२७" selected>२०२६-२०२७</option>
+                  <option value="२०२५-२०२६">२०२५-२०२६</option>
+                  <option value="२०२७-२०२८">२०२७-२०२८</option>
+                  <option value="२०२४-२०२५">२०२४-२०२५</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">१४) अभ्यासातील प्रगती</label>
+                <select id="f_progress" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="उत्तम" selected>उत्तम</option>
+                  <option value="चांगली">चांगली</option>
+                  <option value="समाधानकारक">समाधानकारक</option>
+                  <option value="साधारण">साधारण</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">१५) वर्तणूक</label>
+                <select id="f_conduct" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="चांगली" selected>चांगली</option>
+                  <option value="उत्तम">उत्तम</option>
+                  <option value="समाधानकारक">समाधानकारक</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१६) शाळा सोडण्याचा दिनांक (असल्यास)</label>
+                <div class="flex gap-2">
+                  <input type="date" id="f_leaveDatePicker" onchange="syncDateInput('f_leaveDatePicker', 'f_leaveDate')" class="w-1/2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm" />
+                  <input type="text" id="f_leaveDate" placeholder="DD/MM/YYYY" class="w-1/2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">सध्याची / शेवटची इयत्ता</label>
+                <select id="f_currentClass" onchange="autoFillStudyingSince()" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="१ ली">१ ली</option>
+                  <option value="२ री">२ री</option>
+                  <option value="३ री">३ री</option>
+                  <option value="४ थी">४ थी</option>
+                  <option value="५ वी">५ वी</option>
+                  <option value="६ वी">६ वी</option>
+                  <option value="७ वी" selected>७ वी</option>
+                  <option value="८ वी">८ वी</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१७) कोणत्या इयत्तेत शिकत होता व केव्हापासून (अक्षरी व अंकी)</label>
+                <input type="text" id="f_studyingSince" placeholder="उदा. इयत्ता ७ वी (सातवी) मध्ये जून २०२६ पासून" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१८) शाळा सोडण्याचे कारण</label>
+                <select id="f_leaveReasonSelect" onchange="handleDropdownCustom('f_leaveReasonSelect', 'f_leaveReason')" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="पुढील शिक्षणासाठी" selected>पुढील शिक्षणासाठी</option>
+                  <option value="पालकांची बदली झाल्यामुळे">पालकांची बदली झाल्यामुळे</option>
+                  <option value="गाव सोडल्यामुळे">गाव सोडल्यामुळे</option>
+                  <option value="पालकांच्या विनंतीवरून">पालकांच्या विनंतीवरून</option>
+                  <option value="CUSTOM">इतर कारण (टाईप करा)...</option>
+                </select>
+                <input type="text" id="f_leaveReason" value="पुढील शिक्षणासाठी" class="hidden mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">१९) शेरा</label>
+                <select id="f_remarkSelect" onchange="handleDropdownCustom('f_remarkSelect', 'f_remark')" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
+                  <option value="उत्तीर्ण" selected>उत्तीर्ण</option>
+                  <option value="अनुत्तीर्ण">अनुत्तीर्ण</option>
+                  <option value="सदर वर्गात शिकत आहे">सदर वर्गात शिकत आहे</option>
+                  <option value="CUSTOM">इतर शेरा (टाईप करा)...</option>
+                </select>
+                <input type="text" id="f_remark" value="उत्तीर्ण" class="hidden mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section E: Issue Date, Place & Optional Student Photo -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-indigo-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-xs">५</span>
+              दाखला तारीख, ठिकाण व फोटो (बोनाफाईडसाठी)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">दाखला देण्याचा दिनांक</label>
+                <input type="text" id="f_issueDate" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">स्थळ / ठिकाण</label>
+                <input type="text" id="f_issuePlace" value="सुलतानपूर" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">विद्यार्थ्याचा फोटो (ऐच्छिक - बोनाफाईडसाठी)</label>
+                <div class="flex items-center gap-3">
+                  <input type="file" id="f_photoInput" accept="image/*" onchange="handlePhotoUpload(event)" class="text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-100 file:text-indigo-800 hover:file:bg-indigo-200" />
+                  <button type="button" id="remove-photo-btn" onclick="clearStudentPhoto()" class="hidden text-xs text-red-600 font-bold underline">फोटो काढा</button>
+                </div>
+                <img id="f_photoPreview" alt="विद्यार्थी फोटो" class="hidden mt-2 w-16 h-20 object-cover rounded-lg border border-slate-300" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Save & Action Bar -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+            <button type="button" onclick="resetFormToNew()" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition">
+              फॉर्म रिकामा करा
+            </button>
+            <button type="submit" id="submit-save-btn" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
+              ✅ माहिती जतन (Save) करा
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: GENERAL REGISTER LIST (दाखल खारीज रजिस्टर यादी)
+         ========================================================= -->
+    <section id="tab-register" class="no-print hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">दाखल खारीज रजिस्टर नोंदी</h2>
+            <p class="text-xs text-slate-500">कोणत्याही विद्यार्थ्याची माहिती एडिट करा किंवा थेट तीनपैकी कोणताही दाखला पहा.</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="register-search" oninput="renderRegisterList()" placeholder="🔍 नाव किंवा रजि. नं. शोधा..." class="w-full sm:w-64 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="resetFormToNew(); switchTab('form');" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm">
+              + नवीन नोंद
+            </button>
+          </div>
+        </div>
+
+        <!-- Multi-select bar for Pravesh Nirgam Extract -->
+        <div class="mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p class="text-xs text-indigo-900 font-semibold">
+            💡 <strong>प्रवेश निर्गम उतारा:</strong> एकाच उताऱ्यात एकापेक्षा जास्त विद्यार्थ्यांची नावे हवी असल्यास खालील चौकटी निवडा आणि बटण दाबा.
+          </p>
+          <button type="button" onclick="openMultiNirgamPreview()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow">
+            📋 निवडलेल्यांचा एकत्रित उतारा पहा
+          </button>
+        </div>
+
+        <div id="register-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2.5: STUDENT DAILY ATTENDANCE & BULK WHATSAPP/SMS
+         ========================================================= -->
+    <section id="tab-attendance" class="no-print hidden space-y-5">
+      <!-- Attendance Controls Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 mb-1">
+              दैनंदिन विद्यार्थी उपस्थिती व पालक संपर्क
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">विद्यार्थी दैनिक उपस्थिती (Attendance)</h2>
+            <p class="text-xs text-slate-500">दाखल खारीज रजिस्टरमधील 'सदर वर्गात शिकत असलेले' विद्यार्थी इयत्ता निहाय आपोआप येथे दिसतात.</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">दिनांक निवडा</label>
+              <input type="date" id="att-date-picker" onchange="loadAttendanceForSelection()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">इयत्ता निवडा</label>
+              <select id="att-class-filter" onchange="loadAttendanceForSelection()" class="w-full rounded-xl border border-slate-300 bg-indigo-50 px-3 py-2 text-sm font-extrabold text-indigo-950">
+                <option value="ALL">सर्व इयत्ता (एकत्रित)</option>
+                <option value="१ ली">इयत्ता १ ली</option>
+                <option value="२ री">इयत्ता २ री</option>
+                <option value="३ री">इयत्ता ३ री</option>
+                <option value="४ थी">इयत्ता ४ थी</option>
+                <option value="५ वी">इयत्ता ५ वी</option>
+                <option value="६ वी">इयत्ता ६ वी</option>
+                <option value="७ वी">इयत्ता ७ वी</option>
+                <option value="८ वी">इयत्ता ८ वी</option>
+              </select>
+            </div>
+            <button type="button" onclick="markAllStudentsPresent()" class="px-3.5 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-extrabold text-xs sm:text-sm transition">
+              ✅ सर्व हजर करा
+            </button>
+            <button type="button" onclick="saveDailyAttendance()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+              💾 उपस्थिती सेव्ह करा
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Summary Counters -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 my-4">
+          <div class="rounded-2xl bg-slate-100 p-3 text-center border border-slate-200">
+            <div class="text-xs font-bold text-slate-600">एकूण पटसंख्या</div>
+            <div id="att-stat-total" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 p-3 text-center border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-800">आज हजर (Present)</div>
+            <div id="att-stat-present" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-red-50 p-3 text-center border border-red-200">
+            <div class="text-xs font-bold text-red-800">आज गैरहजर (Absent)</div>
+            <div id="att-stat-absent" class="text-xl sm:text-2xl font-extrabold text-red-600 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Student Attendance Roll Call List -->
+        <div id="attendance-student-list" class="space-y-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Absent Students Parent Notification Panel (Bulk WhatsApp & SMS) -->
+      <div id="absent-notification-panel" class="bg-white rounded-2xl shadow-sm border-2 border-red-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-red-100">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-red-800 flex items-center gap-2">
+              📲 गैरहजर विद्यार्थ्यांच्या पालकांना WhatsApp व SMS संदेश पाठवा
+            </h3>
+            <p class="text-xs text-slate-600">खालील संदेश नमुना गरजेनुसार बदलता येतो. 'सर्व पालकांना Bulk SMS' बटणाने सर्व गैरहजर पालकांचे नंबर एकाच वेळी SMS अ‍ॅपमध्ये उघडतात.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="sendBulkSmsToAllAbsent()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              ✉️ सर्व गैरहजर पालकांना Bulk SMS
+            </button>
+            <button type="button" onclick="copyBulkAbsentMessage()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              📋 WhatsApp ब्रॉडकास्ट संदेश कॉपी
+            </button>
+          </div>
+        </div>
+
+        <!-- Editable Message Template -->
+        <div class="bg-amber-50/70 rounded-xl p-3.5 border border-amber-200">
+          <div class="flex items-center justify-between mb-1">
+            <label for="absent-msg-template" class="text-xs font-extrabold text-amber-950">
+              पालकांना पाठवायचा संदेश नमुना (संपादित करण्यायोग्य - [नाव], [वर्ग], [तारीख] आपोआप बदलतील):
+            </label>
+            <button type="button" onclick="resetAbsentMessageTemplate()" class="text-xs text-indigo-700 font-bold underline">मूळ संदेश करा</button>
+          </div>
+          <textarea id="absent-msg-template" rows="2" oninput="renderAbsentNotificationCards()" class="w-full rounded-xl border border-amber-300 bg-white p-2.5 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500">सस्नेह नमस्कार, जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर. आपली पाल्य [नाव] (इयत्ता [वर्ग]) आज दि. [तारीख] रोजी शाळेत गैरहजर आहे. कृपया शाळेशी संपर्क साधावा.</textarea>
+        </div>
+
+        <!-- Individual Absent Student Cards with 1-Click WhatsApp & SMS -->
+        <div id="absent-students-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: CERTIFICATE PREVIEW & PRINT (दाखले पहा व प्रिंट)
+         ========================================================= -->
+    <section id="tab-preview" class="hidden space-y-4">
+      <!-- Control Toolbar (Hidden while printing) -->
+      <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <!-- Student Selector -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">विद्यार्थी निवडा</label>
+            <select id="preview-student-select" onchange="onPreviewStudentChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-900"></select>
+          </div>
+
+          <!-- Document Type Selector -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">दाखल्याचा प्रकार निवडा</label>
+            <select id="preview-doc-type" onchange="onPreviewDocTypeChange()" class="w-full rounded-xl border border-slate-300 bg-indigo-50 px-3 py-2.5 text-sm font-extrabold text-indigo-950">
+              <option value="lc">१) शाळा सोडल्याचे प्रमाणपत्र (LC)</option>
+              <option value="bonafide">२) बोनाफाईड / जात व जन्मतारीख प्रमाणपत्र</option>
+              <option value="nirgam">३) प्रवेश निर्गम उतारा</option>
+            </select>
+          </div>
+
+          <!-- Orientation Switch (उभी / आडवी मांडणी) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">पेज मांडणी (उभी / आडवी)</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button type="button" id="btn-orient-portrait" onclick="setOrientation('portrait')" class="py-2 px-2 rounded-lg text-xs font-extrabold transition bg-indigo-600 text-white shadow-xs">
+                📄 उभी (Portrait)
+              </button>
+              <button type="button" id="btn-orient-landscape" onclick="setOrientation('landscape')" class="py-2 px-2 rounded-lg text-xs font-extrabold transition text-slate-700 hover:bg-white">
+                🖼️ आडवी (Landscape)
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex gap-2">
+            <button type="button" onclick="editCurrentPreviewStudent()" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs sm:text-sm transition">
+              ✏️ एडिट करा
+            </button>
+            <button type="button" onclick="printCertificate()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+              🖨️ प्रिंट / PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Zoom Helper Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+          <span>📱 मोबाईलवर दाखला पूर्ण बघण्यासाठी डावीकडे-उजवीकडे सरकवा किंवा झूम बदला:</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adjustPreviewZoom(-0.1)" class="px-2.5 py-1 rounded-lg bg-slate-200 font-bold text-slate-800">➖ लहान</button>
+            <span id="zoom-label" class="px-2 font-bold text-slate-800">100%</span>
+            <button type="button" onclick="adjustPreviewZoom(0.1)" class="px-2.5 py-1 rounded-lg bg-slate-200 font-bold text-slate-800">➕ मोठे</button>
+            <button type="button" onclick="fitPreviewToMobile()" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold">स्क्रीनवर बसवा</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Certificate Preview Canvas Area -->
+      <div id="print-area-wrapper" class="preview-scroll-container overflow-x-auto bg-slate-300/70 rounded-2xl p-3 sm:p-6 border border-slate-300">
+        <div id="certificate-zoom-box" style="transform-origin: top left;">
+          <div id="certificate-render-target" class="cert-sheet portrait-mode">
+            <!-- Exact Certificate HTML injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: AUTO IMPORT (PHOTO OCR & EXCEL) & BACKUP
+         ========================================================= -->
+    <section id="tab-backup" class="no-print hidden space-y-6">
+      <!-- 1. AI PHOTO OCR SCANNER FOR GENERAL REGISTER -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-indigo-200 p-4 sm:p-6 max-w-5xl mx-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 mb-1">
+              ✨ नवीन सुविधा १: फोटोवरून ऑटोमॅटिक नोंदणी
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📸 जनरल रजिस्टरच्या पानाचा फोटो अपलोड करा</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              तुमच्या हस्तलिखित जनरल रजिस्टरचा (दाखल खारीज रजिस्टर) स्वच्छ फोटो काढा किंवा निवडा. प्रणाली त्यातील सर्व विद्यार्थ्यांची नावे, रजि. नं., आधार नं., जात, जन्मदिनांक व प्रवेश दिनांक आपोआप वाचून तक्त्यात भरेल.
+            </p>
+          </div>
+          <label class="cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow transition">
+            <span>📷 रजिस्टर फोटो निवडा / काढा</span>
+            <input type="file" id="ocr-register-photo-input" accept="image/*" onchange="processRegisterPhotoOCR(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- OCR Loading Indicator -->
+        <div id="ocr-loading-box" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-5 text-center space-y-2">
+          <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm font-extrabold text-indigo-950">रजिस्टरच्या फोटोतील मराठी हस्तलिखित माहिती वाचत आहे... कृपया १०-१५ सेकंद थांबा.</p>
+          <p class="text-xs text-slate-600">जनरल रजि. नं., नाव, आई-वडिलांचे नाव, आधार नंबर, जात आणि जन्मदिनांक तपासले जात आहेत.</p>
+        </div>
+
+        <!-- OCR Extracted Preview & Verification Table -->
+        <div id="ocr-results-wrapper" class="hidden space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <span id="ocr-found-summary" class="text-xs sm:text-sm font-extrabold text-emerald-950">
+              फोटोतून सापडलेल्या नोंदी खाली तपासा (आवश्यक असल्यास दुरुस्त करा):
+            </span>
+            <button type="button" onclick="saveImportedPreviewRows()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow">
+              ✅ या सर्व नोंदी रजिस्टरमध्ये सेव्ह करा
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-300 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-800 font-extrabold border-b border-slate-300">
+                <tr>
+                  <th class="p-2 border-r">रजि. नं.</th>
+                  <th class="p-2 border-r">विद्यार्थ्याचे नाव</th>
+                  <th class="p-2 border-r">वडिलांचे नाव</th>
+                  <th class="p-2 border-r">आईचे नाव</th>
+                  <th class="p-2 border-r">आधार नं.</th>
+                  <th class="p-2 border-r">धर्म / जात</th>
+                  <th class="p-2 border-r">जन्मस्थळ</th>
+                  <th class="p-2 border-r">जन्मदिनांक</th>
+                  <th class="p-2 border-r">प्रवेश दिनांक</th>
+                  <th class="p-2 border-r">इयत्ता</th>
+                  <th class="p-2 text-center">काढा</th>
+                </tr>
+              </thead>
+              <tbody id="ocr-preview-tbody" class="divide-y divide-slate-200 bg-white">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. EXCEL / CSV BULK IMPORT -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-emerald-200 p-4 sm:p-6 max-w-5xl mx-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-1">
+              ✨ नवीन सुविधा २: एक्सेल शीट द्वारे माहिती भरणे
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">📊 Excel (.xlsx / .csv) शीट अपलोड करा</h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              तुमच्याकडील विद्यार्थ्यांची एक्सेल यादी निवडा. आधी नमुना Excel फाईल डाउनलोड करून त्यात माहिती भरून येथे अपलोड करू शकता.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadSampleExcelTemplate()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs sm:text-sm border border-slate-300">
+              📄 नमुना Excel शीट डाउनलोड
+            </button>
+            <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow">
+              <span>📤 Excel फाईल निवडा</span>
+              <input type="file" id="excel-import-input" accept=".xlsx,.xls,.csv" onchange="handleExcelSheetImport(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. EXISTING BACKUP & EXPORT -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">डेटा बॅकअप आणि एक्सेल (XLSX / CSV) एक्सपोर्ट</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            तुमची सर्व माहिती क्लाउडवर आणि ब्राउझरमध्ये सुरक्षित राहते. सुरक्षिततेसाठी खालील बॅकअप किंवा Excel फाईल डाउनलोड करून ठेवा.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3">
+            <h3 class="font-extrabold text-indigo-950 text-base">📥 संपूर्ण बॅकअप डाउनलोड (JSON)</h3>
+            <p class="text-xs text-slate-600">सर्व विद्यार्थ्यांची माहिती व फोटोसह संपूर्ण रजिस्टर फाईल डाउनलोड करा.</p>
+            <button type="button" onclick="exportBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">
+              बॅकअप फाईल डाउनलोड करा
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
+            <h3 class="font-extrabold text-emerald-950 text-base">📊 एक्सेल फाईल डाउनलोड (Excel / CSV)</h3>
+            <p class="text-xs text-slate-600">संपूर्ण दाखल खारीज रजिस्टर Excel मध्ये उघडण्यासाठी डाउनलोड करा.</p>
+            <button type="button" onclick="exportRegisterCSV()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
+              Excel (CSV) डाउनलोड करा
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+          <h3 class="font-extrabold text-amber-950 text-base">📤 जुना बॅकअप रिस्टोअर करा (Restore)</h3>
+          <p class="text-xs text-slate-600">पूर्वी डाउनलोड केलेली `.json` बॅकअप फाईल निवडून सर्व नोंदी पुन्हा आणा.</p>
+          <input type="file" id="restore-file-input" accept=".json" onchange="importBackupJSON(event)" class="block w-full text-xs text-slate-700 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700" />
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Firebase Modular SDK (Real-Time Multi-Device Cloud Sync) -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let unsubscribeListeners = [];
+    const RELAY_BUCKET_URL = 'https://kvdb.io/A5s9kLpQ2mXn8vRt4wYz1b';
+
+    function updateSyncDiagnostics(statusHtml, isConnected) {
+      const badge = document.getElementById('sync-status-badge');
+      const diag = document.getElementById('sync-diagnostic-text');
+      if (diag) diag.innerHTML = statusHtml;
+      if (badge) {
+        if (isConnected) {
+          badge.className = 'cursor-pointer inline-flex items-center gap-1.5 bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-100 text-xs font-bold px-3 py-1.5 rounded-full transition';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> क्लाउड सिंक चालू ⚙️`;
+        } else {
+          badge.className = 'cursor-pointer inline-flex items-center gap-1.5 bg-amber-500/25 hover:bg-amber-500/40 border border-amber-300/50 text-amber-100 text-xs font-bold px-3 py-1.5 rounded-full transition';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> ऑफलाइन / सिंक तपासा ⚙️`;
+        }
+      }
+    }
+
+    window._cloudSync = {
+      enabled: false,
+      relayConnected: false,
+      db: null,
+      auth: null,
+      user: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'kanya-shala-sultanpur-app',
+      getRoomId: function () {
+        try {
+          const saved = JSON.parse(localStorage.getItem('kanya_school_sultanpur_settings_v1') || '{}');
+          const room = (saved.syncRoomId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+          return room || 'kanya-shala-sultanpur-27040601902';
+        } catch (e) {
+          return 'kanya-shala-sultanpur-27040601902';
+        }
+      },
+      pushToGoogleSheet: async function (actionType, payloadData) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('kanya_school_sultanpur_settings_v1') || '{}');
+          const sheetUrl = (saved.googleSheetUrl || '').trim();
+          if (!sheetUrl) return;
+          await fetch(sheetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: actionType, roomId: this.getRoomId(), data: payloadData })
+          });
+        } catch (err) {
+          console.error('Google Sheet sync error:', err);
+        }
+      },
+      saveStudent: async function (record) {
+        this.pushToGoogleSheet('saveStudent', record);
+        await this.pushInstantRelay();
+        if (!this.enabled || !this.user) return;
+        try {
+          const roomId = this.getRoomId();
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', `students_${roomId}`, record.id);
+          await setDoc(ref, { ...record, updatedAt: Date.now() });
+        } catch (err) {
+          console.debug('Cloud save student fallback to relay:', err);
+        }
+      },
+      deleteStudent: async function (id) {
+        this.pushToGoogleSheet('deleteStudent', { id });
+        await this.pushInstantRelay();
+        if (!this.enabled || !this.user) return;
+        try {
+          const roomId = this.getRoomId();
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', `students_${roomId}`, id);
+          await deleteDoc(ref);
+        } catch (err) {
+          console.debug('Cloud delete student fallback to relay:', err);
+        }
+      },
+      saveSettings: async function (settingsObj) {
+        await this.pushInstantRelay();
+        if (!this.enabled || !this.user) return;
+        try {
+          const roomId = this.getRoomId();
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', `config_${roomId}`, 'schoolSettings');
+          const { customFirebaseConfig, ...safeSettings } = settingsObj;
+          await setDoc(ref, safeSettings);
+        } catch (err) {
+          console.debug('Cloud save settings fallback to relay:', err);
+        }
+      },
+      saveAttendance: async function (dateKey, attendanceMap) {
+        this.pushToGoogleSheet('saveAttendance', { date: dateKey, records: attendanceMap });
+        await this.pushInstantRelay();
+        if (!this.enabled || !this.user) return;
+        try {
+          const roomId = this.getRoomId();
+          const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', `attendance_${roomId}`, dateKey);
+          await setDoc(ref, { date: dateKey, records: attendanceMap, updatedAt: Date.now() });
+        } catch (err) {
+          console.debug('Cloud save attendance fallback to relay:', err);
+        }
+      },
+      pushInstantRelay: async function () {
+        try {
+          const roomId = this.getRoomId();
+          if (!roomId) return false;
+          const nowTs = Date.now();
+          // Strip heavy base64 photos for fast relay transfer while keeping all text records intact
+          const lightStudents = (window.getLocalStudentRecords ? window.getLocalStudentRecords() : []).map(s => ({
+            ...s,
+            photo: ''
+          }));
+          const payload = {
+            students: lightStudents,
+            attendance: window.getLocalAttendance ? window.getLocalAttendance() : {},
+            updatedAt: nowTs
+          };
+          const res = await fetch(`${RELAY_BUCKET_URL}/${encodeURIComponent(roomId)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            localStorage.setItem('kanya_last_sync_ts', String(nowTs));
+            this.relayConnected = true;
+            const timeStr = new Date().toLocaleTimeString('mr-IN');
+            updateSyncDiagnostics(`✅ <strong>ऑटो-सिंक सक्रिय!</strong> कोड: <code>${roomId}</code> | शेवटचे अपडेट: ${timeStr}`, true);
+            return true;
+          }
+          return false;
+        } catch (e) {
+          console.debug('Relay push error:', e);
+          return false;
+        }
+      },
+      pullInstantRelay: async function (forceOverwrite = false) {
+        try {
+          const roomId = this.getRoomId();
+          if (!roomId) return false;
+          const res = await fetch(`${RELAY_BUCKET_URL}/${encodeURIComponent(roomId)}?t=${Date.now()}`);
+          if (res.status === 404) {
+            // Bucket key does not exist yet -> push initial local records so other devices can receive them
+            return await this.pushInstantRelay();
+          }
+          if (!res.ok) return false;
+          const data = await res.json();
+          this.relayConnected = true;
+          const timeStr = new Date().toLocaleTimeString('mr-IN');
+          updateSyncDiagnostics(`✅ <strong>ऑटो-सिंक सक्रिय!</strong> कोड: <code>${roomId}</code> | तपासले: ${timeStr}`, true);
+
+          if (data && Array.isArray(data.students)) {
+            const localLast = Number(localStorage.getItem('kanya_last_sync_ts') || 0);
+            if (forceOverwrite || (data.updatedAt || 0) > localLast) {
+              localStorage.setItem('kanya_last_sync_ts', String(data.updatedAt || Date.now()));
+              if (data.students.length > 0 && window.applyCloudStudentSync) {
+                window.applyCloudStudentSync(data.students);
+              }
+              if (data.attendance && window.applyCloudAttendanceSync) {
+                window.applyCloudAttendanceSync(data.attendance);
+              }
+            }
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+    };
+
+    let relayIntervalTimer = null;
+
+    window.reinitCloudSync = async function () {
+      unsubscribeListeners.forEach(unsub => { try { unsub(); } catch (e) {} });
+      unsubscribeListeners = [];
+      if (relayIntervalTimer) clearInterval(relayIntervalTimer);
+
+      const savedSettings = JSON.parse(localStorage.getItem('kanya_school_sultanpur_settings_v1') || '{}');
+      const roomId = window._cloudSync.getRoomId();
+
+      // 1. Always initialize Zero-Config Instant Multi-Device Relay first
+      const relayOk = await window._cloudSync.pullInstantRelay(false);
+      if (!relayOk) {
+        updateSyncDiagnostics(`⚠️ इंटरनेट किंवा सिंक सर्व्हरशी संपर्क तपासत आहे... (कोड: <code>${roomId}</code>)`, false);
+      }
+
+      relayIntervalTimer = setInterval(() => {
+        if (!window._cloudSync.enabled) {
+          window._cloudSync.pullInstantRelay(false);
+        }
+      }, 5000);
+
+      // 2. If Firebase Config is available (built-in or user-provided), connect real-time Firestore
+      try {
+        let firebaseConfig = null;
+        let isCustomConfig = false;
+
+        if (savedSettings.customFirebaseConfig && savedSettings.customFirebaseConfig.trim()) {
+          try {
+            firebaseConfig = JSON.parse(savedSettings.customFirebaseConfig.trim());
+            isCustomConfig = true;
+          } catch (parseErr) {
+            updateSyncDiagnostics('❌ Firebase Config JSON चुकीचा आहे! कृपया तपासा.', false);
+            return;
+          }
+        } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        }
+
+        if (!firebaseConfig) {
+          return;
+        }
+
+        const existingApps = getApps();
+        for (const existing of existingApps) {
+          await deleteApp(existing);
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (!isCustomConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        window._cloudSync.db = db;
+        window._cloudSync.auth = auth;
+        window._cloudSync.user = auth.currentUser;
+        window._cloudSync.enabled = true;
+        const baseAppId = isCustomConfig ? roomId : window._cloudSync.appId;
+
+        updateSyncDiagnostics(`🔥 <strong>Google Firebase रिअल-टाइम सिंक चालू!</strong> कोड: <code>${roomId}</code>`, true);
+
+        const handleFirestoreError = (err) => {
+          console.debug('Firestore listener permission fallback:', err);
+          window._cloudSync.enabled = false;
+          updateSyncDiagnostics(`✅ <strong>ऑटो-सिंक सक्रिय!</strong> कोड: <code>${roomId}</code>`, true);
+        };
+
+        const studentsCol = collection(db, 'artifacts', baseAppId, 'public', 'data', `students_${roomId}`);
+        const unsubStudents = onSnapshot(studentsCol, (snapshot) => {
+          const cloudList = [];
+          snapshot.forEach((docSnap) => cloudList.push(docSnap.data()));
+          if (cloudList.length > 0) {
+            cloudList.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            window.applyCloudStudentSync(cloudList);
+          } else if (window.getLocalStudentRecords && window.getLocalStudentRecords().length > 0) {
+            window.getLocalStudentRecords().forEach(rec => window._cloudSync.saveStudent(rec));
+          }
+        }, handleFirestoreError);
+        unsubscribeListeners.push(unsubStudents);
+
+        const settingsDoc = doc(db, 'artifacts', baseAppId, 'public', 'data', `config_${roomId}`, 'schoolSettings');
+        const unsubSettings = onSnapshot(settingsDoc, (docSnap) => {
+          if (docSnap.exists() && window.applyCloudSettingsSync) {
+            window.applyCloudSettingsSync(docSnap.data());
+          }
+        }, handleFirestoreError);
+        unsubscribeListeners.push(unsubSettings);
+
+        const attCol = collection(db, 'artifacts', baseAppId, 'public', 'data', `attendance_${roomId}`);
+        const unsubAtt = onSnapshot(attCol, (snapshot) => {
+          const attAll = {};
+          snapshot.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d && d.date && d.records) attAll[d.date] = d.records;
+          });
+          if (Object.keys(attAll).length > 0 && window.applyCloudAttendanceSync) {
+            window.applyCloudAttendanceSync(attAll);
+          }
+        }, handleFirestoreError);
+        unsubscribeListeners.push(unsubAtt);
+      } catch (e) {
+        console.debug('Firebase init fallback:', e);
+      }
+    };
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', () => window.reinitCloudSync());
+    } else {
+      window.reinitCloudSync();
+    }
+  </script>
+
+  <script>
+    /* =========================================================================
+       1. STORAGE KEYS & DEFAULT SCHOOL DATA
+       ========================================================================= */
+    const STORAGE_KEY_RECORDS = 'kanya_school_sultanpur_register_v1';
+    const STORAGE_KEY_SETTINGS = 'kanya_school_sultanpur_settings_v1';
+    const STORAGE_KEY_ATTENDANCE = 'kanya_school_sultanpur_attendance_v1';
+
+    const DEFAULT_ABSENT_TEMPLATE = 'सस्नेह नमस्कार, जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर. आपली पाल्य [नाव] (इयत्ता [वर्ग]) आज दि. [तारीख] रोजी शाळेत गैरहजर आहे. कृपया शाळेशी संपर्क साधावा.';
+
+    const DEFAULT_SCHOOL_SETTINGS = {
+      schoolName: 'जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर',
+      taluka: 'लोणार',
+      district: 'बुलढाणा',
+      udise: '27040601902',
+      phone: '9823249442',
+      email: 'kanyaschools@gmail.com',
+      customFirebaseConfig: '',
+      syncRoomId: 'kanya-shala-sultanpur-27040601902',
+      googleSheetUrl: ''
+    };
+
+    let schoolSettings = { ...DEFAULT_SCHOOL_SETTINGS };
+    let studentRecords = [];
+    let attendanceDatabase = {}; // { 'YYYY-MM-DD': { studentId: 'P' | 'A' } }
+    let currentPreviewStudentId = null;
+    let multiNirgamIds = [];
+    let currentOrientation = 'portrait';
+    let currentZoom = 1.0;
+    let currentPhotoDataUrl = '';
+
+    /* =========================================================================
+       2. MARATHI DATE TO WORDS CONVERTER (जन्मदिनांक अक्षरी)
+       ========================================================================= */
+    const MARATHI_DAYS = {
+      1: 'एक', 2: 'दोन', 3: 'तीन', 4: 'चार', 5: 'पाच',
+      6: 'सहा', 7: 'सात', 8: 'आठ', 9: 'नऊ', 10: 'दहा',
+      11: 'अकरा', 12: 'बारा', 13: 'तेरा', 14: 'चौदा', 15: 'पंधरा',
+      16: 'सोळा', 17: 'सतरा', 18: 'अठरा', 19: 'एकोणीस', 20: 'वीस',
+      21: 'एकवीस', 22: 'बावीस', 23: 'तेवीस', 24: 'चोवीस', 25: 'पंचवीस',
+      26: 'सव्वीस', 27: 'सत्तावीस', 28: 'अठ्ठावीस', 29: 'एकोणतीस', 30: 'तीस',
+      31: 'एकतीस'
+    };
+
+    const MARATHI_MONTHS = {
+      1: 'जानेवारी', 2: 'फेब्रुवारी', 3: 'मार्च', 4: 'एप्रिल',
+      5: 'मे', 6: 'जून', 7: 'जुलै', 8: 'ऑगस्ट',
+      9: 'सप्टेंबर', 10: 'ऑक्टोबर', 11: 'नोव्हेंबर', 12: 'डिसेंबर'
+    };
+
+    const MARATHI_0_TO_99 = {
+      0: '', 1: 'एक', 2: 'दोन', 3: 'तीन', 4: 'चार', 5: 'पाच',
+      6: 'सहा', 7: 'सात', 8: 'आठ', 9: 'नऊ', 10: 'दहा',
+      11: 'अकरा', 12: 'बारा', 13: 'तेरा', 14: 'चौदा', 15: 'पंधरा',
+      16: 'सोळा', 17: 'सतरा', 18: 'अठरा', 19: 'एकोणीस', 20: 'वीस',
+      21: 'एकवीस', 22: 'बावीस', 23: 'तेवीस', 24: 'चोवीस', 25: 'पंचवीस',
+      26: 'सव्वीस', 27: 'सत्तावीस', 28: 'अठ्ठावीस', 29: 'एकोणतीस', 30: 'तीस',
+      31: 'एकतीस', 32: 'बत्तीस', 33: 'तेहतीस', 34: 'चौतीस', 35: 'पस्तीस',
+      36: 'छत्तीस', 37: 'सदतीस', 38: 'अडतीस', 39: 'एकोणचाळीस', 40: 'चाळीस',
+      41: 'एकेचाळीस', 42: 'बेचाळीस', 43: 'त्रेचाळीस', 44: 'चव्वेचाळीस', 45: 'पंचेचाळीस',
+      46: 'सेहेचाळीस', 47: 'सत्तेचाळीस', 48: 'अठ्ठेचाळीस', 49: 'एकोणपन्नास', 50: 'पन्नास',
+      51: 'एक्कावन्न', 52: 'बावन्न', 53: 'त्रेपन्न', 54: 'चोपन्न', 55: 'पंचावन्न',
+      56: 'छप्पन्न', 57: 'सत्तावन्न', 58: 'अठ्ठावन्न', 59: 'एकोणसाठ', 60: 'साठ',
+      61: 'एकसष्ठ', 62: 'बासष्ठ', 63: 'त्रेसष्ठ', 64: 'चौसष्ठ', 65: 'पासष्ठ',
+      66: 'सहासष्ठ', 67: 'सदुसष्ठ', 68: 'अडुसष्ठ', 69: 'एकोणसत्तर', 70: 'सत्तर',
+      71: 'एक्काहत्तर', 72: 'बाहत्तर', 73: 'त्र्याहत्तर', 74: 'चौऱ्याहत्तर', 75: 'पंच्याहत्तर',
+      76: 'शहात्तर', 77: 'सत्त्याहत्तर', 78: 'अठ्ठ्याहत्तर', 79: 'एकोणऐंशी', 80: 'ऐंशी',
+      81: 'एक्क्याऐंशी', 82: 'ब्याऐंशी', 83: 'त्र्याऐंशी', 84: 'चौऱ्याऐंशी', 85: 'पंच्याऐंशी',
+      86: 'शहाऐंशी', 87: 'सत्त्याऐंशी', 88: 'अठ्ठ्याऐंशी', 89: 'एकोणनव्वद', 90: 'नव्वद',
+      91: 'एक्क्याण्णव', 92: 'ब्याण्णव', 93: 'त्र्याण्णव', 94: 'चौऱ्याण्णव', 95: 'पंच्याण्णव',
+      96: 'शहाण्णव', 97: 'सत्त्याण्णव', 98: 'अठ्ठ्याण्णव', 99: 'नव्व्याण्णव'
+    };
+
+    function yearToMarathiWords(year) {
+      const y = parseInt(year, 10);
+      if (isNaN(y) || y < 1900 || y > 2099) return String(year);
+      if (y === 2000) return 'दोन हजार';
+      if (y > 2000) {
+        const rem = y - 2000;
+        return `दोन हजार ${MARATHI_0_TO_99[rem] || ''}`.trim();
+      }
+      // 1900 - 1999
+      const rem = y - 1900;
+      if (rem === 0) return 'एकोणीसशे';
+      return `एकोणीसशे ${MARATHI_0_TO_99[rem] || ''}`.trim();
+    }
+
+    function convertDDMMYYYYToMarathiWords(ddmmyyyy) {
+      if (!ddmmyyyy) return '';
+      const parts = ddmmyyyy.trim().split(/[\/\-\.]/);
+      if (parts.length !== 3) return '';
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const y = parseInt(parts[2], 10);
+      if (!MARATHI_DAYS[d] || !MARATHI_MONTHS[m] || isNaN(y)) return '';
+      return `${MARATHI_DAYS[d]} ${MARATHI_MONTHS[m]} ${yearToMarathiWords(y)}`;
+    }
+
+    function formatIsoToDDMMYYYY(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return '';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getTodayDDMMYYYY() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    /* =========================================================================
+       3. UI HELPERS (TOAST, CONFIRM, TABS, SETTINGS)
+       ========================================================================= */
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast-box');
+      toast.textContent = msg;
+      toast.className = 'no-print fixed top-4 right-4 z-50 max-w-sm rounded-xl shadow-lg px-4 py-3 text-sm font-bold text-white transition-all duration-300';
+      if (type === 'error') {
+        toast.classList.add('bg-red-600');
+      } else if (type === 'info') {
+        toast.classList.add('bg-indigo-600');
+      } else {
+        toast.classList.add('bg-emerald-600');
+      }
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function askConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const close = () => modal.classList.add('hidden');
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['form', 'register', 'attendance', 'preview', 'backup'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.classList.remove('bg-white', 'text-indigo-900', 'shadow');
+        btn.classList.add('bg-white/15', 'text-white');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove('bg-white/15', 'text-white');
+      activeBtn.classList.add('bg-white', 'text-indigo-900', 'shadow');
+
+      if (tabName === 'register') {
+        renderRegisterList();
+      } else if (tabName === 'attendance') {
+        loadAttendanceForSelection();
+      } else if (tabName === 'preview') {
+        populatePreviewStudentDropdown();
+        renderCurrentCertificate();
+      }
+    }
+
+    function toggleSchoolSettings() {
+      const panel = document.getElementById('school-settings-panel');
+      panel.classList.toggle('hidden');
+    }
+
+    function openCloudSyncSetup() {
+      const panel = document.getElementById('school-settings-panel');
+      panel.classList.remove('hidden');
+      const roomInput = document.getElementById('set_syncRoomId');
+      if (roomInput) {
+        roomInput.focus();
+        roomInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showToast('खाली तुमचा शाळा सिंक कोड (Room ID) तपासा किंवा दुसऱ्या मोबाईलसाठी लिंक कॉपी करा!', 'info');
+    }
+
+    function copySyncShareLink() {
+      const roomId = (document.getElementById('set_syncRoomId').value || schoolSettings.syncRoomId || 'kanya-shala-sultanpur-27040601902').trim();
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const shareUrl = `${baseUrl}?room=${encodeURIComponent(roomId)}`;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = `जिल्हा परिषद मराठी प्राथमिक कन्या शाळा सुलतानपूर - डिजिटल रजिस्टर सिंक लिंक (सिंक कोड: ${roomId}):\n${shareUrl}`;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('सिंक लिंक व कोड कॉपी झाला! आता दुसऱ्या शिक्षकांच्या WhatsApp वर पेस्ट करा.');
+    }
+
+    function toggleCloudHelpGuide() {
+      const guide = document.getElementById('cloud-help-guide');
+      guide.classList.toggle('hidden');
+    }
+
+    async function testCloudSyncNow() {
+      if (!window._cloudSync) return;
+      showToast('क्लाउड सिंक कनेक्शन तपासत आहे...', 'info');
+      const ok = await window._cloudSync.pushInstantRelay();
+      if (ok) {
+        showToast('✅ सिंक यशस्वी! सर्व डिव्हाइसवर डेटा आता रिअल-टाइम सिंक होत आहे.');
+      } else {
+        showToast('⚠️ सर्व्हरशी संपर्क होऊ शकला नाही. इंटरनेट तपासा किंवा Firebase Config वापरा.', 'error');
+      }
+    }
+
+    async function pullFromCloudNow() {
+      if (!window._cloudSync) return;
+      showToast('क्लाउडवरून नवीनतम डेटा आणत आहे...', 'info');
+      const ok = await window._cloudSync.pullInstantRelay(true);
+      if (ok) {
+        showToast(`✅ क्लाउडवरून सर्व ${studentRecords.length} नोंदी अद्ययावत केल्या!`);
+      } else {
+        showToast('क्लाउडवरून डेटा आणताना अडचण आली.', 'error');
+      }
+    }
+
+    async function forcePushAllToCloud() {
+      if (!window._cloudSync) return;
+      localStorage.setItem('kanya_last_sync_ts', String(Date.now()));
+      await window._cloudSync.pushInstantRelay();
+      for (const rec of studentRecords) {
+        await window._cloudSync.saveStudent(rec);
+      }
+      for (const [dateKey, dayRecords] of Object.entries(attendanceDatabase)) {
+        await window._cloudSync.saveAttendance(dateKey, dayRecords);
+      }
+      await window._cloudSync.saveSettings(schoolSettings);
+      showToast(`सर्व ${studentRecords.length} विद्यार्थ्यांची माहिती क्लाउडवर सिंक झाली आहे!`);
+    }
+
+    function loadSchoolSettings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (saved) {
+          schoolSettings = { ...DEFAULT_SCHOOL_SETTINGS, ...JSON.parse(saved) };
+        }
+        // Check if URL contains ?room= parameter from a shared link
+        const urlParams = new URLSearchParams(window.location.search);
+        const sharedRoom = urlParams.get('room');
+        if (sharedRoom && sharedRoom.trim()) {
+          schoolSettings.syncRoomId = sharedRoom.trim();
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(schoolSettings));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      document.getElementById('set_schoolName').value = schoolSettings.schoolName;
+      document.getElementById('set_taluka').value = schoolSettings.taluka;
+      document.getElementById('set_district').value = schoolSettings.district;
+      document.getElementById('set_udise').value = schoolSettings.udise;
+      document.getElementById('set_phone').value = schoolSettings.phone;
+      document.getElementById('set_email').value = schoolSettings.email;
+      document.getElementById('set_customFirebaseConfig').value = schoolSettings.customFirebaseConfig || '';
+      document.getElementById('set_syncRoomId').value = schoolSettings.syncRoomId || 'kanya-shala-sultanpur-27040601902';
+      document.getElementById('set_googleSheetUrl').value = schoolSettings.googleSheetUrl || '';
+
+      document.getElementById('header-school-name').textContent = schoolSettings.schoolName;
+      document.getElementById('header-taluka').textContent = schoolSettings.taluka;
+      document.getElementById('header-district').textContent = schoolSettings.district;
+      document.getElementById('header-udise').textContent = schoolSettings.udise;
+    }
+
+    async function saveSchoolSettings() {
+      const rawFb = document.getElementById('set_customFirebaseConfig').value.trim();
+      if (rawFb) {
+        try {
+          JSON.parse(rawFb);
+        } catch (err) {
+          showToast('Firebase Config वैध JSON स्वरूपात नाही! कृपया तपासून पेस्ट करा.', 'error');
+          return;
+        }
+      }
+
+      schoolSettings = {
+        schoolName: document.getElementById('set_schoolName').value.trim() || DEFAULT_SCHOOL_SETTINGS.schoolName,
+        taluka: document.getElementById('set_taluka').value.trim() || DEFAULT_SCHOOL_SETTINGS.taluka,
+        district: document.getElementById('set_district').value.trim() || DEFAULT_SCHOOL_SETTINGS.district,
+        udise: document.getElementById('set_udise').value.trim() || DEFAULT_SCHOOL_SETTINGS.udise,
+        phone: document.getElementById('set_phone').value.trim() || DEFAULT_SCHOOL_SETTINGS.phone,
+        email: document.getElementById('set_email').value.trim() || DEFAULT_SCHOOL_SETTINGS.email,
+        customFirebaseConfig: rawFb,
+        syncRoomId: document.getElementById('set_syncRoomId').value.trim() || 'kanya-shala-sultanpur-27040601902',
+        googleSheetUrl: document.getElementById('set_googleSheetUrl').value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(schoolSettings));
+      loadSchoolSettings();
+      if (window.reinitCloudSync) {
+        await window.reinitCloudSync();
+      }
+      if (window._cloudSync) {
+        await window._cloudSync.saveSettings(schoolSettings);
+      }
+      toggleSchoolSettings();
+      renderCurrentCertificate();
+      showToast('शाळेची माहिती व मल्टी-डिव्हाइस सिंक सेटिंग जतन झाली!');
+    }
+
+    /* =========================================================================
+       4. FORM INTERACTIONS & PHOTO COMPRESSION
+       ========================================================================= */
+    function handleDropdownCustom(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (sel.value === 'CUSTOM') {
+        inp.classList.remove('hidden');
+        inp.value = '';
+        inp.focus();
+      } else {
+        inp.classList.add('hidden');
+        inp.value = sel.value;
+      }
+    }
+
+    function applyPreset(selectId, inputId) {
+      const val = document.getElementById(selectId).value;
+      if (val) {
+        document.getElementById(inputId).value = val;
+      }
+    }
+
+    function syncDateInput(pickerId, textId) {
+      const iso = document.getElementById(pickerId).value;
+      if (iso) {
+        document.getElementById(textId).value = formatIsoToDDMMYYYY(iso);
+      }
+    }
+
+    function onDobPickerChange() {
+      const iso = document.getElementById('f_dobPicker').value;
+      if (iso) {
+        const formatted = formatIsoToDDMMYYYY(iso);
+        document.getElementById('f_dobFormatted').value = formatted;
+        const words = convertDDMMYYYYToMarathiWords(formatted);
+        if (words) {
+          document.getElementById('f_dobWords').value = words;
+        }
+      }
+    }
+
+    function onDobManualTextChange() {
+      const txt = document.getElementById('f_dobFormatted').value;
+      const words = convertDDMMYYYYToMarathiWords(txt);
+      if (words) {
+        document.getElementById('f_dobWords').value = words;
+      }
+    }
+
+    function autoFillStudyingSince() {
+      const cls = document.getElementById('f_currentClass').value;
+      const field = document.getElementById('f_studyingSince');
+      if (!field.value.trim()) {
+        field.value = `इयत्ता ${cls} मध्ये जून २०२६ पासून`;
+      }
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          // Compress photo so localStorage stays light
+          const canvas = document.createElement('canvas');
+          const maxW = 240;
+          const scale = maxW / img.width;
+          canvas.width = maxW;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+          const prev = document.getElementById('f_photoPreview');
+          prev.src = currentPhotoDataUrl;
+          prev.classList.remove('hidden');
+          document.getElementById('remove-photo-btn').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearStudentPhoto() {
+      currentPhotoDataUrl = '';
+      document.getElementById('f_photoInput').value = '';
+      document.getElementById('f_photoPreview').classList.add('hidden');
+      document.getElementById('remove-photo-btn').classList.add('hidden');
+    }
+
+    function setSelectOrCustom(selectId, inputId, value) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      const options = Array.from(sel.options).map(o => o.value);
+      if (options.includes(value)) {
+        sel.value = value;
+        inp.value = value;
+        inp.classList.add('hidden');
+      } else {
+        sel.value = 'CUSTOM';
+        inp.value = value || '';
+        inp.classList.remove('hidden');
+      }
+    }
+
+    function resetFormToNew() {
+      document.getElementById('student-form').reset();
+      document.getElementById('edit_id').value = '';
+      document.getElementById('form-mode-badge').textContent = 'नवीन विद्यार्थी नोंदणी';
+      document.getElementById('form-mode-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-1';
+      document.getElementById('submit-save-btn').textContent = '✅ माहिती जतन (Save) करा';
+
+      // Set sensible defaults
+      const nextSerial = String(studentRecords.length + 1).padStart(2, '0');
+      document.getElementById('f_serialNo').value = nextSerial;
+      document.getElementById('f_prefix').value = 'कु.';
+      document.getElementById('f_nationality').value = 'भारतीय';
+      document.getElementById('f_motherTongue').value = 'मराठी';
+      setSelectOrCustom('f_religionSelect', 'f_religion', 'हिंदू');
+      setSelectOrCustom('f_casteSelect', 'f_caste', 'कुणबी');
+      document.getElementById('f_birthTaluka').value = schoolSettings.taluka;
+      document.getElementById('f_birthDistrict').value = schoolSettings.district;
+      document.getElementById('f_progress').value = 'उत्तम';
+      document.getElementById('f_conduct').value = 'चांगली';
+      setSelectOrCustom('f_leaveReasonSelect', 'f_leaveReason', 'पुढील शिक्षणासाठी');
+      setSelectOrCustom('f_remarkSelect', 'f_remark', 'उत्तीर्ण');
+      document.getElementById('f_issueDate').value = getTodayDDMMYYYY();
+      document.getElementById('f_issuePlace').value = 'सुलतानपूर';
+      clearStudentPhoto();
+    }
+
+    /* =========================================================================
+       5. CRUD OPERATIONS (SAVE, EDIT, DELETE, SAMPLE DATA)
+       ========================================================================= */
+    function loadRecordsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (raw) {
+          studentRecords = JSON.parse(raw);
+        } else {
+          // Pre-load all 4 students directly extracted from user's uploaded General Register photo (Reg No 3095-3098)
+          studentRecords = [
+            {
+              id: 'reg_3095',
+              regNo: '3095',
+              serialNo: '01',
+              penId: '20232704060',
+              aadhaar: '656047751434',
+              prefix: 'कु.',
+              studentName: 'भाग्यश्री रामदास फलके',
+              fatherName: 'रामदास फलके',
+              motherName: 'मंगला',
+              parentMobile: '',
+              altMobile: '',
+              nationality: 'भारतीय',
+              motherTongue: 'मराठी',
+              religion: 'हिंदू',
+              caste: 'कुणबी',
+              subCaste: 'धनगर',
+              birthPlace: 'सुलतानपूर',
+              birthTaluka: 'लोणार',
+              birthDistrict: 'बुलढाणा',
+              dobFormatted: '23/04/2017',
+              dobWords: 'तेवीस एप्रिल दोन हजार सतरा',
+              prevSchool: 'नवीन',
+              prevClass: 'पहिली',
+              admDate: '28/06/2023',
+              admClass: '१ ली',
+              academicYear: '२०२६-२०२७',
+              progress: 'उत्तम',
+              conduct: 'चांगली',
+              leaveDate: '',
+              currentClass: '४ थी',
+              studyingSince: 'इयत्ता ४ थी (चौथी) मध्ये जून २०२६ पासून',
+              leaveReason: 'पुढील शिक्षणासाठी',
+              remark: 'सदर वर्गात शिकत आहे',
+              issueDate: getTodayDDMMYYYY(),
+              issuePlace: 'सुलतानपूर',
+              photo: ''
+            },
+            {
+              id: 'reg_3096',
+              regNo: '3096',
+              serialNo: '02',
+              penId: '20232704060',
+              aadhaar: '635104345013',
+              prefix: 'कु.',
+              studentName: 'राधिका अनंता खरात',
+              fatherName: 'अनंता खरात',
+              motherName: 'शिवकन्या',
+              parentMobile: '',
+              altMobile: '',
+              nationality: 'भारतीय',
+              motherTongue: 'मराठी',
+              religion: 'हिंदू',
+              caste: 'कुणबी',
+              subCaste: '',
+              birthPlace: 'सुलतानपूर',
+              birthTaluka: 'लोणार',
+              birthDistrict: 'बुलढाणा',
+              dobFormatted: '05/05/2017',
+              dobWords: 'पाच मे दोन हजार सतरा',
+              prevSchool: 'नवीन',
+              prevClass: 'पहिली',
+              admDate: '28/06/2023',
+              admClass: '१ ली',
+              academicYear: '२०२६-२०२७',
+              progress: 'समाधानकारक',
+              conduct: 'चांगली',
+              leaveDate: '05/02/2024',
+              currentClass: '१ ली',
+              studyingSince: 'इयत्ता १ ली (पहिली) मध्ये जून २०२३ पासून',
+              leaveReason: 'पालकांच्या विनंतीवरून',
+              remark: 'दाखला दिला सबब कमी केले दि. २२/०२/२४',
+              issueDate: getTodayDDMMYYYY(),
+              issuePlace: 'सुलतानपूर',
+              photo: ''
+            },
+            {
+              id: 'reg_3097',
+              regNo: '3097',
+              serialNo: '03',
+              penId: '20232704060',
+              aadhaar: '817709578740',
+              prefix: 'कु.',
+              studentName: 'मानवी ओम भानापुरे',
+              fatherName: 'ओम भानापुरे',
+              motherName: 'वर्षा',
+              parentMobile: '',
+              altMobile: '',
+              nationality: 'भारतीय',
+              motherTongue: 'मराठी',
+              religion: 'हिंदू',
+              caste: 'कुणबी',
+              subCaste: '',
+              birthPlace: 'सुलतानपूर',
+              birthTaluka: 'लोणार',
+              birthDistrict: 'बुलढाणा',
+              dobFormatted: '27/11/2017',
+              dobWords: 'सत्तावीस नोव्हेंबर दोन हजार सतरा',
+              prevSchool: 'नवीन',
+              prevClass: 'पहिली',
+              admDate: '28/06/2023',
+              admClass: '१ ली',
+              academicYear: '२०२६-२०२७',
+              progress: 'उत्तम',
+              conduct: 'चांगली',
+              leaveDate: '',
+              currentClass: '४ थी',
+              studyingSince: 'इयत्ता ४ थी (चौथी) मध्ये जून २०२६ पासून',
+              leaveReason: 'पुढील शिक्षणासाठी',
+              remark: 'सदर वर्गात शिकत आहे',
+              issueDate: getTodayDDMMYYYY(),
+              issuePlace: 'सुलतानपूर',
+              photo: ''
+            },
+            {
+              id: 'reg_3098',
+              regNo: '3098',
+              serialNo: '04',
+              penId: '20232704060',
+              aadhaar: '207711962148',
+              prefix: 'कु.',
+              studentName: 'रोशनी रविंद्र सोनुने',
+              fatherName: 'रविंद्र सोनुने',
+              motherName: 'पुजा',
+              parentMobile: '',
+              altMobile: '',
+              nationality: 'भारतीय',
+              motherTongue: 'मराठी',
+              religion: 'हिंदू',
+              caste: 'माळी',
+              subCaste: '',
+              birthPlace: 'सुलतानपूर',
+              birthTaluka: 'लोणार',
+              birthDistrict: 'बुलढाणा',
+              dobFormatted: '27/08/2017',
+              dobWords: 'सत्तावीस ऑगस्ट दोन हजार सतरा',
+              prevSchool: 'नवीन',
+              prevClass: 'पहिली',
+              admDate: '28/06/2023',
+              admClass: '१ ली',
+              academicYear: '२०२६-२०२७',
+              progress: 'उत्तम',
+              conduct: 'चांगली',
+              leaveDate: '',
+              currentClass: '४ थी',
+              studyingSince: 'इयत्ता ४ थी (चौथी) मध्ये जून २०२६ पासून',
+              leaveReason: 'पुढील शिक्षणासाठी',
+              remark: 'सदर वर्गात शिकत आहे',
+              issueDate: getTodayDDMMYYYY(),
+              issuePlace: 'सुलतानपूर',
+              photo: ''
+            }
+          ];
+          persistRecords();
+        }
+      } catch (e) {
+        console.error(e);
+        studentRecords = [];
+      }
+      updateRecordCountBadge();
+    }
+
+    function loadAttendanceFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ATTENDANCE);
+        if (raw) {
+          attendanceDatabase = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error(e);
+        attendanceDatabase = {};
+      }
+    }
+
+    function persistAttendance() {
+      try {
+        localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(attendanceDatabase));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(studentRecords));
+      } catch (e) {
+        console.error(e);
+        showToast('डेटा सेव्ह करताना त्रुटी आली. कृपया बॅकअप डाउनलोड करा.', 'error');
+      }
+      updateRecordCountBadge();
+    }
+
+    function updateRecordCountBadge() {
+      const badge = document.getElementById('record-count-badge');
+      if (badge) {
+        badge.textContent = `एकूण नोंदी: ${studentRecords.length}`;
+      }
+    }
+
+    // Cloud Sync Callbacks
+    window.getLocalStudentRecords = () => studentRecords;
+    window.getLocalAttendance = () => attendanceDatabase;
+    window.applyCloudStudentSync = (cloudList) => {
+      studentRecords = cloudList;
+      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(studentRecords));
+      updateRecordCountBadge();
+      renderRegisterList();
+      if (!document.getElementById('tab-attendance').classList.contains('hidden')) {
+        loadAttendanceForSelection();
+      }
+      if (!document.getElementById('tab-preview').classList.contains('hidden')) {
+        populatePreviewStudentDropdown();
+        renderCurrentCertificate();
+      }
+    };
+    window.applyCloudSettingsSync = (settingsObj) => {
+      schoolSettings = { ...DEFAULT_SCHOOL_SETTINGS, ...settingsObj };
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(schoolSettings));
+      loadSchoolSettings();
+    };
+    window.applyCloudAttendanceSync = (attAll) => {
+      attendanceDatabase = { ...attendanceDatabase, ...attAll };
+      persistAttendance();
+      if (!document.getElementById('tab-attendance').classList.contains('hidden')) {
+        loadAttendanceForSelection();
+      }
+    };
+
+    function saveStudentRecord() {
+      const regNo = document.getElementById('f_regNo').value.trim();
+      const studentName = document.getElementById('f_studentName').value.trim();
+
+      if (!regNo || !studentName) {
+        showToast('कृपया जनरल रजि. नं. आणि विद्यार्थ्याचे संपूर्ण नाव नक्की भरा!', 'error');
+        return;
+      }
+
+      const editId = document.getElementById('edit_id').value;
+      const record = {
+        id: editId || ('stu_' + Date.now()),
+        regNo: regNo,
+        serialNo: document.getElementById('f_serialNo').value.trim() || '01',
+        penId: document.getElementById('f_penId').value.replace(/\D/g, '').slice(0, 11),
+        aadhaar: document.getElementById('f_aadhaar').value.replace(/\D/g, '').slice(0, 12),
+        prefix: document.getElementById('f_prefix').value,
+        studentName: studentName,
+        fatherName: document.getElementById('f_fatherName').value.trim(),
+        motherName: document.getElementById('f_motherName').value.trim(),
+        parentMobile: document.getElementById('f_parentMobile').value.replace(/\D/g, '').slice(0, 10),
+        altMobile: document.getElementById('f_altMobile').value.replace(/\D/g, '').slice(0, 10),
+        nationality: document.getElementById('f_nationality').value,
+        motherTongue: document.getElementById('f_motherTongue').value,
+        religion: document.getElementById('f_religion').value.trim() || 'हिंदू',
+        caste: document.getElementById('f_caste').value.trim(),
+        subCaste: document.getElementById('f_subCaste').value.trim(),
+        birthPlace: document.getElementById('f_birthPlace').value.trim(),
+        birthTaluka: document.getElementById('f_birthTaluka').value.trim(),
+        birthDistrict: document.getElementById('f_birthDistrict').value.trim(),
+        dobFormatted: document.getElementById('f_dobFormatted').value.trim(),
+        dobWords: document.getElementById('f_dobWords').value.trim(),
+        prevSchool: document.getElementById('f_prevSchool').value.trim(),
+        prevClass: document.getElementById('f_prevClass').value,
+        admDate: document.getElementById('f_admDate').value.trim(),
+        admClass: document.getElementById('f_admClass').value,
+        academicYear: document.getElementById('f_academicYear').value,
+        progress: document.getElementById('f_progress').value,
+        conduct: document.getElementById('f_conduct').value,
+        leaveDate: document.getElementById('f_leaveDate').value.trim(),
+        currentClass: document.getElementById('f_currentClass').value,
+        studyingSince: document.getElementById('f_studyingSince').value.trim(),
+        leaveReason: document.getElementById('f_leaveReason').value.trim(),
+        remark: document.getElementById('f_remark').value.trim(),
+        issueDate: document.getElementById('f_issueDate').value.trim() || getTodayDDMMYYYY(),
+        issuePlace: document.getElementById('f_issuePlace').value.trim() || 'सुलतानपूर',
+        photo: currentPhotoDataUrl
+      };
+
+      if (editId) {
+        const idx = studentRecords.findIndex(r => r.id === editId);
+        if (idx !== -1) {
+          studentRecords[idx] = record;
+        }
+        showToast('विद्यार्थ्याची माहिती यशस्वीरित्या अपडेट व सिंक झाली!');
+      } else {
+        studentRecords.unshift(record);
+        showToast('नवीन विद्यार्थी नोंद रजिस्टर व क्लाउडवर जतन झाली!');
+      }
+
+      persistRecords();
+      if (window._cloudSync) window._cloudSync.saveStudent(record);
+      currentPreviewStudentId = record.id;
+      multiNirgamIds = [];
+      switchTab('preview');
+    }
+
+    function loadStudentIntoFormForEdit(id) {
+      const rec = studentRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('edit_id').value = rec.id;
+      document.getElementById('form-mode-badge').textContent = `एडिट मोड: रजि. नं. ${rec.regNo}`;
+      document.getElementById('form-mode-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 mb-1';
+      document.getElementById('submit-save-btn').textContent = '💾 केलेले बदल जतन (Save) करा';
+
+      document.getElementById('f_regNo').value = rec.regNo || '';
+      document.getElementById('f_serialNo').value = rec.serialNo || '';
+      document.getElementById('f_penId').value = rec.penId || '';
+      document.getElementById('f_aadhaar').value = rec.aadhaar || '';
+      document.getElementById('f_prefix').value = rec.prefix || 'कु.';
+      document.getElementById('f_studentName').value = rec.studentName || '';
+      document.getElementById('f_fatherName').value = rec.fatherName || '';
+      document.getElementById('f_motherName').value = rec.motherName || '';
+      document.getElementById('f_parentMobile').value = rec.parentMobile || '';
+      document.getElementById('f_altMobile').value = rec.altMobile || '';
+      document.getElementById('f_nationality').value = rec.nationality || 'भारतीय';
+      document.getElementById('f_motherTongue').value = rec.motherTongue || 'मराठी';
+
+      setSelectOrCustom('f_religionSelect', 'f_religion', rec.religion || 'हिंदू');
+      setSelectOrCustom('f_casteSelect', 'f_caste', rec.caste || 'कुणबी');
+
+      document.getElementById('f_subCaste').value = rec.subCaste || '';
+      document.getElementById('f_birthPlace').value = rec.birthPlace || '';
+      document.getElementById('f_birthTaluka').value = rec.birthTaluka || 'लोणार';
+      document.getElementById('f_birthDistrict').value = rec.birthDistrict || 'बुलढाणा';
+      document.getElementById('f_dobFormatted').value = rec.dobFormatted || '';
+      document.getElementById('f_dobWords').value = rec.dobWords || '';
+      document.getElementById('f_prevSchool').value = rec.prevSchool || '';
+      document.getElementById('f_prevClass').value = rec.prevClass || 'अंगणवाडी';
+      document.getElementById('f_admDate').value = rec.admDate || '';
+      document.getElementById('f_admClass').value = rec.admClass || '१ ली';
+      document.getElementById('f_academicYear').value = rec.academicYear || '२०२६-२०२७';
+      document.getElementById('f_progress').value = rec.progress || 'उत्तम';
+      document.getElementById('f_conduct').value = rec.conduct || 'चांगली';
+      document.getElementById('f_leaveDate').value = rec.leaveDate || '';
+      document.getElementById('f_currentClass').value = rec.currentClass || '७ वी';
+      document.getElementById('f_studyingSince').value = rec.studyingSince || '';
+
+      setSelectOrCustom('f_leaveReasonSelect', 'f_leaveReason', rec.leaveReason || 'पुढील शिक्षणासाठी');
+      setSelectOrCustom('f_remarkSelect', 'f_remark', rec.remark || 'उत्तीर्ण');
+
+      document.getElementById('f_issueDate').value = rec.issueDate || getTodayDDMMYYYY();
+      document.getElementById('f_issuePlace').value = rec.issuePlace || 'सुलतानपूर';
+
+      if (rec.photo) {
+        currentPhotoDataUrl = rec.photo;
+        const prev = document.getElementById('f_photoPreview');
+        prev.src = rec.photo;
+        prev.classList.remove('hidden');
+        document.getElementById('remove-photo-btn').classList.remove('hidden');
+      } else {
+        clearStudentPhoto();
+      }
+
+      switchTab('form');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('माहिती एडिट करण्यासाठी फॉर्ममध्ये उघडली आहे.', 'info');
+    }
+
+    function deleteStudentRecord(id) {
+      const rec = studentRecords.find(r => r.id === id);
+      if (!rec) return;
+      askConfirm(
+        'नोंद कायमची हटवायची का?',
+        `जनरल रजि. नं. ${rec.regNo} (${rec.studentName}) यांची नोंद कायमची काढून टाकायची का?`,
+        () => {
+          studentRecords = studentRecords.filter(r => r.id !== id);
+          persistRecords();
+          if (window._cloudSync) window._cloudSync.deleteStudent(id);
+          renderRegisterList();
+          showToast('नोंद रजिस्टरमधून काढून टाकली आहे.', 'info');
+        }
+      );
+    }
+
+    function renderRegisterList() {
+      const container = document.getElementById('register-cards-container');
+      if (!container) return;
+      const query = (document.getElementById('register-search').value || '').trim().toLowerCase();
+      const filtered = studentRecords.filter(r => {
+        const hay = `${r.regNo} ${r.studentName} ${r.fatherName} ${r.motherName} ${r.caste} ${r.currentClass}`.toLowerCase();
+        return hay.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            <p class="text-sm font-bold text-slate-600">कोणतीही विद्यार्थी नोंद सापडली नाही.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white p-4 shadow-xs transition flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" value="${r.id}" class="nirgam-multi-checkbox mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" title="प्रवेश निर्गम उताऱ्यासाठी निवडा" />
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 font-extrabold text-xs">
+                    रजि. नं. ${escapeHtml(r.regNo)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-800 font-bold text-xs">
+                    इयत्ता: ${escapeHtml(r.currentClass || '-')}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-semibold text-xs">
+                    जात: ${escapeHtml(r.caste || '-')}
+                  </span>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(r.prefix || '')} ${escapeHtml(r.studentName)}</h3>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  आई: <strong>${escapeHtml(r.motherName || '-')}</strong> | जन्मदिनांक: <strong>${escapeHtml(r.dobFormatted || '-')}</strong>
+                </p>
+                <p class="text-xs text-emerald-800 font-semibold mt-0.5">
+                  📱 पालक मोबाईल: <strong>${escapeHtml(r.parentMobile || 'नोंद नाही')}</strong>
+                </p>
+              </div>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" onclick="loadStudentIntoFormForEdit('${r.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs">
+                ✏️ एडिट
+              </button>
+              <button type="button" onclick="deleteStudentRecord('${r.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs">
+                🗑️
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-200">
+            <button type="button" onclick="openCertificateForStudent('${r.id}', 'lc')" class="py-2 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs text-center">
+              📄 शाळा सोडल्याचा
+            </button>
+            <button type="button" onclick="openCertificateForStudent('${r.id}', 'bonafide')" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs text-center">
+              🪪 बोनाफाईड
+            </button>
+            <button type="button" onclick="openCertificateForStudent('${r.id}', 'nirgam')" class="py-2 px-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs text-center">
+              📋 प्रवेश निर्गम
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openCertificateForStudent(id, docType) {
+      currentPreviewStudentId = id;
+      multiNirgamIds = [];
+      document.getElementById('preview-doc-type').value = docType;
+      // Automatically choose best default orientation (Landscape for Pravesh Nirgam, Portrait for LC & Bonafide)
+      if (docType === 'nirgam') {
+        setOrientation('landscape', false);
+      } else {
+        setOrientation('portrait', false);
+      }
+      switchTab('preview');
+    }
+
+    function openMultiNirgamPreview() {
+      const checked = Array.from(document.querySelectorAll('.nirgam-multi-checkbox:checked')).map(cb => cb.value);
+      if (checked.length === 0) {
+        showToast('कृपया यादीतील किमान १ विद्यार्थ्याची चौकट निवडा!', 'error');
+        return;
+      }
+      multiNirgamIds = checked;
+      currentPreviewStudentId = checked[0];
+      document.getElementById('preview-doc-type').value = 'nirgam';
+      setOrientation('landscape', false);
+      switchTab('preview');
+    }
+
+    /* =========================================================================
+       6.5 STUDENT DAILY ATTENDANCE & BULK WHATSAPP / SMS ENGINE
+       ========================================================================= */
+    function getTodayIsoDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getActiveStudyingStudents(classFilter) {
+      return studentRecords.filter(s => {
+        const matchesClass = (classFilter === 'ALL') || (s.currentClass === classFilter);
+        return matchesClass;
+      });
+    }
+
+    function loadAttendanceForSelection() {
+      const picker = document.getElementById('att-date-picker');
+      if (!picker.value) {
+        picker.value = getTodayIsoDate();
+      }
+      const dateKey = picker.value;
+      const classFilter = document.getElementById('att-class-filter').value;
+      const students = getActiveStudyingStudents(classFilter);
+
+      if (!attendanceDatabase[dateKey]) {
+        attendanceDatabase[dateKey] = {};
+      }
+      // Default unmarked students to Present ('P') so teacher only taps Absent ones
+      students.forEach(s => {
+        if (!attendanceDatabase[dateKey][s.id]) {
+          attendanceDatabase[dateKey][s.id] = 'P';
+        }
+      });
+
+      renderAttendanceRollCall(dateKey, students);
+      renderAbsentNotificationCards();
+    }
+
+    function renderAttendanceRollCall(dateKey, students) {
+      const listEl = document.getElementById('attendance-student-list');
+      if (students.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+            <p class="text-sm font-bold text-slate-600">या इयत्तेमध्ये कोणताही विद्यार्थी आढळला नाही.</p>
+          </div>
+        `;
+        updateAttendanceCounters(students, dateKey);
+        return;
+      }
+
+      listEl.innerHTML = students.map((s, idx) => {
+        const status = attendanceDatabase[dateKey][s.id] || 'P';
+        const isPresent = status === 'P';
+        return `
+          <div class="rounded-2xl border ${isPresent ? 'border-slate-200 bg-slate-50/70' : 'border-red-300 bg-red-50/60'} p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-bold text-xs">${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 font-bold text-xs">रजि. ${escapeHtml(s.regNo)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold text-xs">इयत्ता: ${escapeHtml(s.currentClass || '-')}</span>
+              </div>
+              <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">
+                ${escapeHtml(s.prefix || '')} ${escapeHtml(s.studentName)}
+              </div>
+              <div class="text-xs text-slate-600">
+                पालक मोबाईल: <strong class="${s.parentMobile ? 'text-emerald-800' : 'text-red-600'}">${escapeHtml(s.parentMobile || 'नंबर भरलेला नाही')}</strong>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 shrink-0">
+              <button type="button" onclick="toggleStudentAttendance('${s.id}', 'P')" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition ${isPresent ? 'bg-emerald-600 text-white shadow' : 'bg-white border border-slate-300 text-slate-700 hover:bg-emerald-50'}">
+                ✅ हजर
+              </button>
+              <button type="button" onclick="toggleStudentAttendance('${s.id}', 'A')" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition ${!isPresent ? 'bg-red-600 text-white shadow' : 'bg-white border border-slate-300 text-slate-700 hover:bg-red-50'}">
+                ❌ गैरहजर
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateAttendanceCounters(students, dateKey);
+    }
+
+    function updateAttendanceCounters(students, dateKey) {
+      let presentCount = 0;
+      let absentCount = 0;
+      students.forEach(s => {
+        const st = (attendanceDatabase[dateKey] && attendanceDatabase[dateKey][s.id]) || 'P';
+        if (st === 'A') absentCount++;
+        else presentCount++;
+      });
+      document.getElementById('att-stat-total').textContent = students.length;
+      document.getElementById('att-stat-present').textContent = presentCount;
+      document.getElementById('att-stat-absent').textContent = absentCount;
+    }
+
+    function toggleStudentAttendance(studentId, status) {
+      const dateKey = document.getElementById('att-date-picker').value;
+      if (!attendanceDatabase[dateKey]) attendanceDatabase[dateKey] = {};
+      attendanceDatabase[dateKey][studentId] = status;
+      loadAttendanceForSelection();
+    }
+
+    function markAllStudentsPresent() {
+      const dateKey = document.getElementById('att-date-picker').value;
+      const classFilter = document.getElementById('att-class-filter').value;
+      const students = getActiveStudyingStudents(classFilter);
+      if (!attendanceDatabase[dateKey]) attendanceDatabase[dateKey] = {};
+      students.forEach(s => {
+        attendanceDatabase[dateKey][s.id] = 'P';
+      });
+      loadAttendanceForSelection();
+      showToast('सर्व विद्यार्थ्यांना हजर चिन्हांकित केले आहे!', 'info');
+    }
+
+    function saveDailyAttendance() {
+      const dateKey = document.getElementById('att-date-picker').value;
+      persistAttendance();
+      if (window._cloudSync && attendanceDatabase[dateKey]) {
+        window._cloudSync.saveAttendance(dateKey, attendanceDatabase[dateKey]);
+      }
+      renderAbsentNotificationCards();
+      showToast('आजची उपस्थिती यशस्वीरित्या सेव्ह व क्लाउडवर सिंक झाली!');
+    }
+
+    function resetAbsentMessageTemplate() {
+      document.getElementById('absent-msg-template').value = DEFAULT_ABSENT_TEMPLATE;
+      renderAbsentNotificationCards();
+    }
+
+    function formatParentAbsentMessage(student, dateFormatted) {
+      const tmpl = document.getElementById('absent-msg-template').value || DEFAULT_ABSENT_TEMPLATE;
+      const fullName = `${student.prefix || ''} ${student.studentName}`.trim();
+      return tmpl
+        .replace(/\[नाव\]/g, fullName)
+        .replace(/\[वर्ग\]/g, student.currentClass || '')
+        .replace(/\[तारीख\]/g, dateFormatted);
+    }
+
+    function getTodaysAbsentStudents() {
+      const dateKey = document.getElementById('att-date-picker').value || getTodayIsoDate();
+      const classFilter = document.getElementById('att-class-filter').value;
+      const students = getActiveStudyingStudents(classFilter);
+      const dayMap = attendanceDatabase[dateKey] || {};
+      return students.filter(s => dayMap[s.id] === 'A');
+    }
+
+    function renderAbsentNotificationCards() {
+      const container = document.getElementById('absent-students-cards');
+      const dateKey = document.getElementById('att-date-picker').value || getTodayIsoDate();
+      const dateFormatted = formatIsoToDDMMYYYY(dateKey) || getTodayDDMMYYYY();
+      const absentList = getTodaysAbsentStudents();
+
+      if (absentList.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center text-xs sm:text-sm font-bold text-emerald-900">
+            🎉 निवडलेल्या इयत्तेत आज कोणीही विद्यार्थी गैरहजर नाही!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = absentList.map(s => {
+        const cleanPhone = (s.parentMobile || '').replace(/\D/g, '');
+        const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+        const msg = formatParentAbsentMessage(s, dateFormatted);
+        const encodedMsg = encodeURIComponent(msg);
+        const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encodedMsg}` : '#';
+        const smsUrl = cleanPhone ? `sms:${cleanPhone}?body=${encodedMsg}` : '#';
+
+        return `
+          <div class="rounded-2xl border border-red-200 bg-red-50/40 p-3.5 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(s.prefix || '')} ${escapeHtml(s.studentName)}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-red-100 text-red-800 font-bold text-xs">इयत्ता ${escapeHtml(s.currentClass || '-')}</span>
+              </div>
+              <div class="text-xs text-slate-700 mt-1">
+                📱 पालक नंबर: <strong>${cleanPhone || 'नंबर उपलब्ध नाही'}</strong>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
+                ${escapeHtml(msg)}
+              </p>
+            </div>
+
+            ${cleanPhone ? `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs text-center shadow-xs transition">
+                  💬 WhatsApp वर पाठवा
+                </a>
+                <a href="${smsUrl}" class="py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs text-center shadow-xs transition">
+                  📩 SMS पाठवा
+                </a>
+              </div>
+            ` : `
+              <button type="button" onclick="loadStudentIntoFormForEdit('${s.id}')" class="w-full py-2 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-xs">
+                ⚠️ मोबाईल नंबर भरण्यासाठी एडिट करा
+              </button>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function sendBulkSmsToAllAbsent() {
+      const absentList = getTodaysAbsentStudents();
+      const phones = absentList
+        .map(s => (s.parentMobile || '').replace(/\D/g, ''))
+        .filter(p => p.length >= 10);
+
+      if (phones.length === 0) {
+        showToast('गैरहजर विद्यार्थ्यांचे वैध मोबाईल नंबर उपलब्ध नाहीत!', 'error');
+        return;
+      }
+
+      const dateKey = document.getElementById('att-date-picker').value || getTodayIsoDate();
+      const dateFormatted = formatIsoToDDMMYYYY(dateKey) || getTodayDDMMYYYY();
+      const genericMsg = (document.getElementById('absent-msg-template').value || DEFAULT_ABSENT_TEMPLATE)
+        .replace(/\[नाव\]/g, 'आपली पाल्य')
+        .replace(/\[वर्ग\]/g, document.getElementById('att-class-filter').value === 'ALL' ? 'प्राथमिक' : document.getElementById('att-class-filter').value)
+        .replace(/\[तारीख\]/g, dateFormatted);
+
+      // Comma-separated recipients opens group SMS composer on Android & iOS
+      const smsUri = `sms:${phones.join(',')}?body=${encodeURIComponent(genericMsg)}`;
+      window.location.href = smsUri;
+      showToast(`${phones.length} पालकांसाठी Bulk SMS अ‍ॅप उघडत आहे...`, 'info');
+    }
+
+    function copyBulkAbsentMessage() {
+      const absentList = getTodaysAbsentStudents();
+      if (absentList.length === 0) {
+        showToast('आज कोणीही गैरहजर नाही!', 'info');
+        return;
+      }
+      const dateKey = document.getElementById('att-date-picker').value || getTodayIsoDate();
+      const dateFormatted = formatIsoToDDMMYYYY(dateKey) || getTodayDDMMYYYY();
+
+      const summaryLines = [
+        `*${schoolSettings.schoolName}*`,
+        `दिनांक: ${dateFormatted} - आज गैरहजर असलेले विद्यार्थी व पालक संपर्क:`,
+        ''
+      ];
+      absentList.forEach((s, i) => {
+        summaryLines.push(`${i + 1}) ${s.prefix || ''} ${s.studentName} (इयत्ता ${s.currentClass || '-'}) - 📱 ${s.parentMobile || 'नंबर नाही'}`);
+      });
+      summaryLines.push('');
+      summaryLines.push('संदेश: आपली पाल्य आज शाळेत गैरहजर आहे. कृपया शाळेशी संपर्क साधावा.');
+
+      const textToCopy = summaryLines.join('\n');
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      showToast('गैरहजर यादी व संदेश कॉपी झाला! आता WhatsApp वर पेस्ट करा.');
+    }
+
+    /* =========================================================================
+       7. CERTIFICATE PREVIEW, ORIENTATION & EXACT TEMPLATES
+       ========================================================================= */
+    function populatePreviewStudentDropdown() {
+      const sel = document.getElementById('preview-student-select');
+      if (studentRecords.length === 0) {
+        sel.innerHTML = '<option value="">कोणतीही नोंद नाही</option>';
+        return;
+      }
+      if (!currentPreviewStudentId || !studentRecords.some(r => r.id === currentPreviewStudentId)) {
+        currentPreviewStudentId = studentRecords[0].id;
+      }
+      sel.innerHTML = studentRecords.map(r =>
+        `<option value="${r.id}" ${r.id === currentPreviewStudentId ? 'selected' : ''}>रजि. ${escapeHtml(r.regNo)} - ${escapeHtml(r.studentName)}</option>`
+      ).join('');
+    }
+
+    function onPreviewStudentChange() {
+      currentPreviewStudentId = document.getElementById('preview-student-select').value;
+      multiNirgamIds = [];
+      renderCurrentCertificate();
+    }
+
+    function onPreviewDocTypeChange() {
+      const docType = document.getElementById('preview-doc-type').value;
+      if (docType === 'nirgam') {
+        setOrientation('landscape', false);
+      } else {
+        setOrientation('portrait', false);
+      }
+      renderCurrentCertificate();
+    }
+
+    function setOrientation(mode, reRender = true) {
+      currentOrientation = mode;
+      const sheet = document.getElementById('certificate-render-target');
+      const btnP = document.getElementById('btn-orient-portrait');
+      const btnL = document.getElementById('btn-orient-landscape');
+      const pageStyle = document.getElementById('dynamic-page-orientation');
+
+      if (mode === 'landscape') {
+        sheet.classList.remove('portrait-mode');
+        sheet.classList.add('landscape-mode');
+        btnL.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-indigo-600 text-white shadow-xs';
+        btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition text-slate-700 hover:bg-white';
+        pageStyle.textContent = '@page { size: A4 landscape; margin: 8mm; }';
+      } else {
+        sheet.classList.remove('landscape-mode');
+        sheet.classList.add('portrait-mode');
+        btnP.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition bg-indigo-600 text-white shadow-xs';
+        btnL.className = 'py-2 px-2 rounded-lg text-xs font-extrabold transition text-slate-700 hover:bg-white';
+        pageStyle.textContent = '@page { size: A4 portrait; margin: 8mm; }';
+      }
+
+      if (reRender) {
+        renderCurrentCertificate();
+      }
+    }
+
+    function adjustPreviewZoom(delta) {
+      currentZoom = Math.min(1.5, Math.max(0.45, +(currentZoom + delta).toFixed(2)));
+      applyZoom();
+    }
+
+    function fitPreviewToMobile() {
+      const wrapper = document.getElementById('print-area-wrapper');
+      const sheet = document.getElementById('certificate-render-target');
+      const availableW = wrapper.clientWidth - 24;
+      const targetW = sheet.offsetWidth || 794;
+      currentZoom = Math.min(1.0, Math.max(0.42, +(availableW / targetW).toFixed(2)));
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const box = document.getElementById('certificate-zoom-box');
+      box.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-label').textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function editCurrentPreviewStudent() {
+      if (currentPreviewStudentId) {
+        loadStudentIntoFormForEdit(currentPreviewStudentId);
+      }
+    }
+
+    function printCertificate() {
+      // Reset zoom temporarily to 1.0 before print so browser scales A4 accurately
+      const box = document.getElementById('certificate-zoom-box');
+      const prevTransform = box.style.transform;
+      box.style.transform = 'scale(1)';
+      window.print();
+      setTimeout(() => {
+        box.style.transform = prevTransform;
+      }, 300);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderDigitBoxes(valueStr, totalBoxes) {
+      const clean = (valueStr || '').replace(/\s+/g, '');
+      let html = '<span class="digit-box-group">';
+      for (let i = 0; i < totalBoxes; i++) {
+        const ch = clean[i] ? escapeHtml(clean[i]) : '&nbsp;';
+        html += `<span class="digit-box">${ch}</span>`;
+      }
+      html += '</span>';
+      return html;
+    }
+
+    function renderCurrentCertificate() {
+      const target = document.getElementById('certificate-render-target');
+      const docType = document.getElementById('preview-doc-type').value;
+      const student = studentRecords.find(r => r.id === currentPreviewStudentId) || studentRecords[0];
+
+      if (!student) {
+        target.innerHTML = `<div class="p-10 text-center font-bold text-slate-600">कृपया प्रथम माहिती भरा आणि सेव्ह करा.</div>`;
+        return;
+      }
+
+      if (docType === 'lc') {
+        target.innerHTML = buildLeavingCertificateHTML(student);
+      } else if (docType === 'bonafide') {
+        target.innerHTML = buildBonafideCertificateHTML(student);
+      } else if (docType === 'nirgam') {
+        const rowsList = multiNirgamIds.length > 0
+          ? studentRecords.filter(r => multiNirgamIds.includes(r.id))
+          : [student];
+        target.innerHTML = buildPraveshNirgamHTML(rowsList, student);
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       TEMPLATE 1: शाळा सोडल्याचे प्रमाणपत्र (EXACT REPLICA OF PDF 1)
+       ------------------------------------------------------------------------- */
+    function buildLeavingCertificateHTML(s) {
+      return `
+        <div style="border: 2px solid #000000; background: #ffffff; color: #000000; font-size: 14.5px; line-height: 1.55;">
+          <!-- School Top Header Box -->
+          <div style="border-bottom: 2px solid #000000; padding: 10px 14px;">
+            <div style="font-size: 16px; margin-bottom: 4px;">
+              शाळेचे नाव : <strong style="font-size: 17.5px;">${escapeHtml(schoolSettings.schoolName)}</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 15px; margin-bottom: 4px;">
+              <div>पं.स. <strong>${escapeHtml(schoolSettings.taluka)}</strong></div>
+              <div style="padding-right: 40px;">जि.प. <strong>${escapeHtml(schoolSettings.district)}</strong></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 14.5px; margin-bottom: 2px;">
+              <div>शाळेचा यु.डायस नं. &nbsp;<strong>${escapeHtml(schoolSettings.udise)}</strong></div>
+              <div style="padding-right: 20px;">फोन &nbsp;<strong>${escapeHtml(schoolSettings.phone)}</strong></div>
+            </div>
+            <div style="font-size: 14.5px;">
+              ई-मेल &nbsp;<strong>${escapeHtml(schoolSettings.email)}</strong>
+            </div>
+          </div>
+
+          <!-- Certificate Title Row -->
+          <div style="padding: 12px 16px 6px 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+              <div style="font-size: 15px;">
+                अनु.क्र. <strong style="color: #dc2626; font-size: 17px;">${escapeHtml(s.serialNo)}</strong>
+              </div>
+              <div style="border: 2px solid #000000; border-radius: 16px; padding: 5px 28px; font-size: 18px; font-weight: 800; text-align: center;">
+                शाळा सोडल्याचे प्रमाणपत्र
+              </div>
+              <div style="font-size: 15px;">
+                जनरल रजि.नं. &nbsp;<strong style="font-size: 16px;">${escapeHtml(s.regNo)}</strong>
+              </div>
+            </div>
+
+            <!-- 1) PEN ID -->
+            <div style="display: flex; align-items: center; gap: 28px; margin-bottom: 10px;">
+              <div style="min-width: 150px;">१) पेन आय डी</div>
+              <div>${renderDigitBoxes(s.penId, 11)}</div>
+            </div>
+
+            <!-- 2) Aadhaar No -->
+            <div style="display: flex; align-items: center; gap: 28px; margin-bottom: 12px;">
+              <div style="min-width: 150px;">२) आधार कार्ड नं.</div>
+              <div>${renderDigitBoxes(s.aadhaar, 12)}</div>
+            </div>
+
+            <!-- 3) Student Full Name -->
+            <div style="margin-bottom: 10px;">
+              ३) विद्यार्थ्याचे संपूर्ण नाव &nbsp;&nbsp;<strong style="font-size: 16px;">${escapeHtml(s.studentName)}</strong>
+            </div>
+
+            <!-- 4, 5, 6 -->
+            <div style="display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>४) आईचे नाव &nbsp;<strong>${escapeHtml(s.motherName)}</strong></div>
+              <div>५) राष्ट्रीयत्व - &nbsp;<strong>${escapeHtml(s.nationality)}</strong></div>
+              <div>६) मातृभाषा &nbsp;<strong>${escapeHtml(s.motherTongue)}</strong></div>
+            </div>
+
+            <!-- 7, 8, 9 -->
+            <div style="display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>७) धर्म &nbsp;<strong>${escapeHtml(s.religion)}</strong></div>
+              <div>८) जात &nbsp;<strong>${escapeHtml(s.caste)}</strong></div>
+              <div>९) पोटजात &nbsp;<strong>${escapeHtml(s.subCaste)}</strong></div>
+            </div>
+
+            <!-- 10) Birth Place -->
+            <div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>१०) जन्मस्थळ &nbsp;<strong>${escapeHtml(s.birthPlace)}</strong></div>
+              <div>ता. &nbsp;<strong>${escapeHtml(s.birthTaluka)}</strong></div>
+              <div>जि. &nbsp;<strong>${escapeHtml(s.birthDistrict)}</strong></div>
+            </div>
+
+            <!-- 11) DOB Numeric & Words -->
+            <div style="margin-bottom: 6px;">
+              ११) इ.सनाप्रमाणे जन्मदिनांक &nbsp;&nbsp;<strong>${escapeHtml(s.dobFormatted)}</strong>
+            </div>
+            <div style="padding-left: 28px; margin-bottom: 12px;">
+              जन्मदिनांक अक्षरी &nbsp;&nbsp;<strong>${escapeHtml(s.dobWords)}</strong>
+            </div>
+
+            <!-- 12) Previous School & Class -->
+            <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px;">
+              <div>१२) यापूर्वीची शाळा &nbsp;&nbsp;<strong>${escapeHtml(s.prevSchool)}</strong></div>
+              <div style="min-width: 150px;">इयत्ता &nbsp;&nbsp;<strong>${escapeHtml(s.prevClass)}</strong></div>
+            </div>
+
+            <!-- 13) Admission Date & Class -->
+            <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px;">
+              <div>१३) या शाळेत प्रवेश घेतल्याचा दिनांक &nbsp;&nbsp;<strong>${escapeHtml(s.admDate)}</strong></div>
+              <div style="min-width: 150px;">इयत्ता &nbsp;&nbsp;<strong>${escapeHtml(s.admClass)}</strong></div>
+            </div>
+
+            <!-- 14, 15 Progress & Conduct -->
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>१४) अभ्यासातील प्रगती &nbsp;&nbsp;<strong>${escapeHtml(s.progress)}</strong></div>
+              <div>१५) वर्तणुक &nbsp;&nbsp;<strong>${escapeHtml(s.conduct)}</strong></div>
+            </div>
+
+            <!-- 16) Date of Leaving -->
+            <div style="margin-bottom: 10px;">
+              १६) शाळा सोडण्याचा दिनांक &nbsp;&nbsp;<strong>${escapeHtml(s.leaveDate)}</strong>
+            </div>
+
+            <!-- 17) Class & Since When -->
+            <div style="margin-bottom: 12px;">
+              १७) कोणत्या इयत्तेत शिकत होता व केव्हापासून (अक्षरी व अंकी) &nbsp;&nbsp;<strong>${escapeHtml(s.studyingSince)}</strong>
+            </div>
+
+            <!-- 18) Reason -->
+            <div style="margin-bottom: 10px;">
+              १८) शाळा सोडण्याचे कारण &nbsp;&nbsp;<strong>${escapeHtml(s.leaveReason)}</strong>
+            </div>
+
+            <!-- 19) Remark -->
+            <div style="margin-bottom: 16px;">
+              १९) शेरा &nbsp;&nbsp;<strong>${escapeHtml(s.remark)}</strong>
+            </div>
+
+            <!-- Verification Box -->
+            <div style="display: flex; justify-content: center; margin-bottom: 16px;">
+              <div style="border: 1.5px solid #000000; padding: 6px 24px; font-weight: 700; font-size: 14.5px; text-align: center;">
+                दाखला देण्यात येतो की, वरील माहिती जनरल रजिस्टर नं.१ प्रमाणे आहे.
+              </div>
+            </div>
+
+            <!-- Date & Generous Signature Space -->
+            <div style="font-size: 15px;">
+              दिनांक - &nbsp;<strong>${escapeHtml(s.issueDate)}</strong>
+            </div>
+
+            <!-- Ample blank space (80px) for Class Teacher & HM Signatures + Stamp -->
+            <div style="height: 80px;"></div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; font-weight: 800; font-size: 15px; padding: 0 24px 8px 24px;">
+              <div>वर्गशिक्षक स्वाक्षरी</div>
+              <div>मु.अ.स्वाक्षरी व शिक्का</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Legal Warning Note Outside Border -->
+        <div style="text-align: center; font-weight: 800; font-size: 13px; margin-top: 8px; color: #000000;">
+          टिप :- शाळा सोडल्याचे प्रमाणपत्रामध्ये अनाधिकृतरीत्या बदल केल्यास संबंधितावर कायदेशीर कारवाई करण्यात येईल.
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       TEMPLATE 2: बोनाफाईड / जात व जन्मतारीख प्रमाणपत्र (EXACT REPLICA OF PDF 2)
+       ------------------------------------------------------------------------- */
+    function buildBonafideCertificateHTML(s) {
+      const photoHtml = s.photo
+        ? `<img src="${s.photo}" alt="विद्यार्थी फोटो" style="width: 100%; height: 100%; object-fit: cover; border-radius: 6px;" />`
+        : `<div style="text-align: center; font-size: 13px; color: #444; line-height: 1.4;">विद्यार्थ्याचा<br/>फोटो</div>`;
+
+      const casteFull = s.subCaste ? `${s.caste} (${s.subCaste})` : s.caste;
+
+      return `
+        <div style="border: 2px solid #000000; border-radius: 16px; padding: 22px 26px; background: #ffffff; color: #000000; min-height: 255mm; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <!-- Top Section: Bonafide Pill + Dakhala No on Left, Photo Box on Right -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+              <div>
+                <div style="display: inline-block; border: 1.8px solid #000000; border-radius: 12px; padding: 3px 20px; font-weight: 800; font-size: 17px; margin-bottom: 18px;">
+                  बोनाफाईड
+                </div>
+                <div style="font-size: 16px; font-weight: 600;">
+                  दा.खा.क्रमांक : &nbsp;<strong style="font-size: 17px;">${escapeHtml(s.regNo)}</strong>
+                </div>
+              </div>
+
+              <!-- Photo Box -->
+              <div style="width: 118px; height: 145px; border: 1.8px solid #000000; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                ${photoHtml}
+              </div>
+            </div>
+
+            <!-- Centered Pill Heading -->
+            <div style="text-align: center; margin: 18px 0 28px 0;">
+              <span style="display: inline-block; border: 2px solid #000000; border-radius: 22px; padding: 6px 34px; font-size: 20px; font-weight: 800;">
+                जात व जन्मतारीख प्रमाणपत्र
+              </span>
+            </div>
+
+            <!-- Body Paragraphs Matching Exact Format -->
+            <div style="font-size: 17px; line-height: 2.15;">
+              <div style="margin-bottom: 12px;">
+                प्रमाणपत्र देण्यात येते की, ${escapeHtml(s.prefix || 'श्री / कु.')} &nbsp;<strong style="font-size: 18px; text-decoration: underline; text-underline-offset: 5px;">${escapeHtml(s.studentName)}</strong>
+              </div>
+
+              <div style="margin-bottom: 8px;">
+                <strong style="font-size: 18px;">${escapeHtml(schoolSettings.schoolName)}</strong> &nbsp;हा / ही या शाळेचा विद्यार्थी असून
+              </div>
+
+              <div style="margin-bottom: 12px;">
+                येथे सन &nbsp;&nbsp;<strong style="font-size: 18px;">${escapeHtml(s.academicYear)}</strong> &nbsp;&nbsp;ह्या वर्षात वर्ग &nbsp;&nbsp;<strong style="font-size: 18px;">${escapeHtml(s.currentClass)}</strong> &nbsp;&nbsp;मध्ये शिकत आहे / होता.
+              </div>
+
+              <div style="margin-bottom: 10px;">
+                शाळेच्या दाखल खारीज रजिस्टर नुसार त्याची जात &nbsp;&nbsp;<strong style="font-size: 18px;">${escapeHtml(casteFull)}</strong>
+              </div>
+
+              <div style="margin-bottom: 10px;">
+                ही असून जन्मतारीख (अंकी) &nbsp;&nbsp;<strong style="font-size: 18px;">${escapeHtml(s.dobFormatted)}</strong>
+              </div>
+
+              <div style="margin-bottom: 14px;">
+                अक्षरी &nbsp;&nbsp;<strong style="font-size: 17.5px;">${escapeHtml(s.dobWords)}</strong>
+              </div>
+
+              <div style="font-weight: 800; font-size: 17.5px; margin-top: 10px;">
+                आहे. करिता हे प्रमाणपत्र देण्यात येत आहे.
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer with Generous Signature Space -->
+          <div style="margin-top: 32px; font-size: 16.5px;">
+            <div>स्थळ : &nbsp;<strong>${escapeHtml(s.issuePlace)}</strong></div>
+            <div style="margin-top: 6px;">दिनांक : &nbsp;<strong>${escapeHtml(s.issueDate)}</strong></div>
+
+            <!-- Ample 85px signature & stamp clearance -->
+            <div style="height: 85px;"></div>
+
+            <div style="text-align: right; font-weight: 800; font-size: 18px; padding-right: 18px;">
+              मुख्याध्यापक
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       TEMPLATE 3: प्रवेश निर्गम उतारा (EXACT REPLICA OF PDF 3)
+       ------------------------------------------------------------------------- */
+    function buildPraveshNirgamHTML(rowsList, primaryStudent) {
+      const rowsHtml = rowsList.map(s => {
+        const parentsText = [s.fatherName, s.motherName].filter(Boolean).join(' / ');
+        const dobCombined = `${escapeHtml(s.dobFormatted || '')}<br/><span style="font-size: 11px;">${escapeHtml(s.dobWords || '')}</span>`;
+        const casteCombined = [s.religion, s.caste, s.subCaste].filter(Boolean).join(' - ');
+
+        return `
+          <tr style="height: ${rowsList.length === 1 ? '210px' : '95px'};">
+            <td><strong>${escapeHtml(s.regNo)}</strong></td>
+            <td style="text-align: left; padding-left: 6px;"><strong>${escapeHtml(s.studentName)}</strong></td>
+            <td>${escapeHtml(parentsText)}</td>
+            <td>${dobCombined}</td>
+            <td>${escapeHtml(s.birthPlace || '')}</td>
+            <td>${escapeHtml(casteCombined)}</td>
+            <td>${escapeHtml(s.admDate || '')}</td>
+            <td>${escapeHtml(s.admClass || '')}</td>
+            <td>${escapeHtml(s.leaveDate || '')}</td>
+            <td>${escapeHtml(s.currentClass || '')}</td>
+            <td><strong>${escapeHtml(s.progress || 'उत्तम')}</strong></td>
+            <td><strong>${escapeHtml(s.conduct || 'चांगली')}</strong></td>
+            <td><strong>${escapeHtml(s.leaveReason || 'पुढील शिक्षणासाठी')}</strong></td>
+            <td><strong>${escapeHtml(s.remark || 'उत्तीर्ण')}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div style="background: #ffffff; color: #000000; padding: 6px 4px;">
+          <!-- Centered Dashed Rounded Heading -->
+          <div style="text-align: center; margin-bottom: 14px;">
+            <span style="display: inline-block; border: 2px dashed #000000; border-radius: 16px; padding: 6px 36px; font-size: 20px; font-weight: 800;">
+              प्रवेश निर्गम उतारा
+            </span>
+          </div>
+
+          <!-- School Name, Taluka, District Line -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 15.5px; margin-bottom: 10px;">
+            <div>शाळेचे नाव : <strong style="font-size: 17px;">${escapeHtml(schoolSettings.schoolName)}</strong></div>
+            <div>ता. <strong>${escapeHtml(schoolSettings.taluka)}</strong></div>
+            <div style="padding-right: 16px;">जि. <strong>${escapeHtml(schoolSettings.district)}</strong></div>
+          </div>
+
+          <!-- 14-Column Official Table -->
+          <table class="nirgam-table">
+            <thead>
+              <tr>
+                <th style="width: 5.5%;">र.नं.</th>
+                <th style="width: 12.5%;">विद्यार्थ्यांचे पूर्ण नाव</th>
+                <th style="width: 10.5%;">वडिलांचे व आईचे नाव</th>
+                <th style="width: 12.5%;">जन्म तारीख आकड्यात व अक्षरी</th>
+                <th style="width: 6.5%;">जन्मस्थळ</th>
+                <th style="width: 8.5%;">धर्म किंवा जात पोटजात</th>
+                <th style="width: 7.5%;">शाळेत दाखल झाल्याची तारीख</th>
+                <th style="width: 4.5%;">वर्ग</th>
+                <th style="width: 7.5%;">शाळेतून काढण्याची तारीख</th>
+                <th style="width: 4.5%;">वर्ग</th>
+                <th style="width: 5%;">प्रगती</th>
+                <th style="width: 5%;">वर्तणूक</th>
+                <th style="width: 6.5%;">शाळा सोडण्याचे कारण</th>
+                <th style="width: 3.5%;">शेरा</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+
+          <!-- Footer with Generous Signature Space -->
+          <div style="margin-top: 16px; font-size: 15.5px;">
+            <div>दिनांक :- &nbsp;<strong>${escapeHtml(primaryStudent.issueDate)}</strong></div>
+            <div style="margin-top: 6px;">ठिकाण :- &nbsp;<strong>${escapeHtml(primaryStudent.issuePlace)}</strong></div>
+
+            <!-- Ample 75px signature & stamp clearance -->
+            <div style="height: 75px;"></div>
+
+            <div style="text-align: right; font-weight: 800; font-size: 16.5px; padding-right: 16px;">
+              मुख्याध्यापकाची स्वाक्षरी
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       8. PHOTO OCR, EXCEL IMPORT, BACKUP & CSV EXPORT FUNCTIONS
+       ========================================================================= */
+    let stagedImportRows = [];
+
+    function renderStagedImportTable() {
+      const wrapper = document.getElementById('ocr-results-wrapper');
+      const tbody = document.getElementById('ocr-preview-tbody');
+      const summary = document.getElementById('ocr-found-summary');
+
+      if (!stagedImportRows || stagedImportRows.length === 0) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      summary.textContent = `एकूण ${stagedImportRows.length} विद्यार्थ्यांची संपूर्ण माहिती फोटोतून तयार आहे (तपासून सेव्ह करा):`;
+
+      tbody.innerHTML = stagedImportRows.map((row, idx) => `
+        <tr>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.regNo)}" onchange="stagedImportRows[${idx}].regNo=this.value" class="w-16 px-1.5 py-1 border rounded font-bold" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.studentName)}" onchange="stagedImportRows[${idx}].studentName=this.value" class="w-40 px-1.5 py-1 border rounded font-bold" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.fatherName)}" onchange="stagedImportRows[${idx}].fatherName=this.value" class="w-28 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.motherName)}" onchange="stagedImportRows[${idx}].motherName=this.value" class="w-24 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.penId)}" onchange="stagedImportRows[${idx}].penId=this.value" class="w-28 px-1.5 py-1 border rounded font-mono" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.aadhaar)}" onchange="stagedImportRows[${idx}].aadhaar=this.value" class="w-28 px-1.5 py-1 border rounded font-mono" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.religion || 'हिंदू')}" onchange="stagedImportRows[${idx}].religion=this.value" class="w-16 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.caste)}" onchange="stagedImportRows[${idx}].caste=this.value" class="w-20 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.subCaste)}" onchange="stagedImportRows[${idx}].subCaste=this.value" class="w-20 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.birthPlace)}" onchange="stagedImportRows[${idx}].birthPlace=this.value" class="w-24 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.dobFormatted)}" onchange="stagedImportRows[${idx}].dobFormatted=this.value; stagedImportRows[${idx}].dobWords=convertDDMMYYYYToMarathiWords(this.value)||stagedImportRows[${idx}].dobWords" class="w-24 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.prevSchool)}" onchange="stagedImportRows[${idx}].prevSchool=this.value" class="w-24 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.admDate)}" onchange="stagedImportRows[${idx}].admDate=this.value" class="w-24 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.currentClass)}" onchange="stagedImportRows[${idx}].currentClass=this.value" class="w-16 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml((row.progress || 'उत्तम') + ' / ' + (row.conduct || 'चांगली'))}" onchange="const p=this.value.split('/'); stagedImportRows[${idx}].progress=(p[0]||'').trim(); stagedImportRows[${idx}].conduct=(p[1]||'').trim()" class="w-28 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml([row.leaveDate, row.leaveReason].filter(Boolean).join(' - '))}" onchange="stagedImportRows[${idx}].leaveReason=this.value" class="w-32 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 border-r"><input type="text" value="${escapeHtml(row.remark)}" onchange="stagedImportRows[${idx}].remark=this.value" class="w-32 px-1.5 py-1 border rounded" /></td>
+          <td class="p-1.5 text-center"><button type="button" onclick="stagedImportRows.splice(${idx},1); renderStagedImportTable()" class="text-red-600 font-bold px-2 py-1">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function saveImportedPreviewRows() {
+      if (!stagedImportRows || stagedImportRows.length === 0) return;
+      let addedCount = 0;
+
+      stagedImportRows.forEach((raw, idx) => {
+        if (!raw.studentName && !raw.regNo) return;
+        const dobFmt = (raw.dobFormatted || '').replace(/\./g, '/').replace(/-/g, '/');
+        const dobWords = raw.dobWords || convertDDMMYYYYToMarathiWords(dobFmt) || '';
+
+        const record = {
+          id: 'imp_' + Date.now() + '_' + idx,
+          regNo: String(raw.regNo || '').trim(),
+          serialNo: String(studentRecords.length + addedCount + 1).padStart(2, '0'),
+          penId: String(raw.penId || '').replace(/\D/g, '').slice(0, 11),
+          aadhaar: String(raw.aadhaar || '').replace(/\D/g, '').slice(0, 12),
+          prefix: raw.prefix || 'कु.',
+          studentName: String(raw.studentName || '').trim(),
+          fatherName: String(raw.fatherName || '').trim(),
+          motherName: String(raw.motherName || '').trim(),
+          parentMobile: String(raw.parentMobile || '').replace(/\D/g, '').slice(0, 10),
+          altMobile: '',
+          nationality: raw.nationality || 'भारतीय',
+          motherTongue: raw.motherTongue || 'मराठी',
+          religion: raw.religion || 'हिंदू',
+          caste: String(raw.caste || '').trim(),
+          subCaste: String(raw.subCaste || '').trim(),
+          birthPlace: String(raw.birthPlace || 'सुलतानपूर').trim(),
+          birthTaluka: String(raw.birthTaluka || schoolSettings.taluka).trim(),
+          birthDistrict: String(raw.birthDistrict || schoolSettings.district).trim(),
+          dobFormatted: dobFmt,
+          dobWords: dobWords,
+          prevSchool: String(raw.prevSchool || 'अंगणवाडी केंद्र सुलतानपूर').trim(),
+          prevClass: raw.prevClass || 'अंगणवाडी',
+          admDate: String(raw.admDate || '').replace(/\./g, '/').replace(/-/g, '/'),
+          admClass: raw.admClass || '१ ली',
+          academicYear: '२०२६-२०२७',
+          progress: raw.progress || 'उत्तम',
+          conduct: raw.conduct || 'चांगली',
+          leaveDate: String(raw.leaveDate || '').replace(/\./g, '/').replace(/-/g, '/'),
+          currentClass: raw.currentClass || '१ ली',
+          studyingSince: raw.studyingSince || `इयत्ता ${raw.currentClass || '१ ली'} मध्ये जून २०२६ पासून`,
+          leaveReason: raw.leaveReason || 'पुढील शिक्षणासाठी',
+          remark: raw.remark || 'सदर वर्गात शिकत आहे',
+          issueDate: getTodayDDMMYYYY(),
+          issuePlace: schoolSettings.taluka || 'सुलतानपूर',
+          photo: ''
+        };
+
+        studentRecords.unshift(record);
+        if (window._cloudSync) window._cloudSync.saveStudent(record);
+        addedCount++;
+      });
+
+      persistRecords();
+      stagedImportRows = [];
+      renderStagedImportTable();
+      renderRegisterList();
+      showToast(`यशस्वीरित्या ${addedCount} विद्यार्थ्यांची माहिती रजिस्टर व क्लाउडवर सेव्ह झाली!`);
+      switchTab('register');
+    }
+
+    async function processRegisterPhotoOCR(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const loadingBox = document.getElementById('ocr-loading-box');
+      loadingBox.classList.remove('hidden');
+
+      try {
+        // Resize image cleanly for fast & accurate Gemini Vision OCR
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const maxDim = 1800;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              resolve(dataUrl.split(',')[1]);
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const promptText = `You are an expert Marathi school clerk OCR assistant for Maharashtra Zilla Parishad General Register (दाखल खारीज रजिस्टर).
+Extract EVERY student row visible in this handwritten Marathi register image accurately.
+For each student row extract:
+- regNo: जनरल रजिस्टर नंबर (e.g., 3095)
+- prefix: कु. or श्री.
+- studentName: विद्यार्थ्याचे पूर्ण नाव (नाव, वडिलांचे नाव, आडनाव in Marathi)
+- fatherName: वडिलांचे नाव (in Marathi)
+- motherName: आईचे नाव (without सौ. if possible, or as written in Marathi)
+- aadhaar: 12-digit Aadhaar number (digits only, remove spaces)
+- penId: Student ID / PEN ID if visible (digits only)
+- nationality: राष्ट्रीयत्व (default भारतीय)
+- motherTongue: मातृभाषा (default मराठी)
+- religion: धर्म (e.g., हिंदू)
+- caste: जात (e.g., कुणबी, माळी)
+- subCaste: पोटजात (if written, e.g., धनगर or empty)
+- birthPlace: जन्मस्थळ गाव (e.g., सुलतानपूर)
+- birthTaluka: तालुका (e.g., लोणार)
+- birthDistrict: जिल्हा (e.g., बुलढाणा)
+- dobFormatted: जन्मदिनांक अंकी in DD/MM/YYYY format (convert dots like 23.04.2017 to 23/04/2017)
+- dobWords: जन्मदिनांक अक्षरी in Marathi
+- prevSchool: यापूर्वीची शाळा (e.g., नवीन किंवा अंगणवाडी)
+- admDate: प्रवेश दिनांक in DD/MM/YYYY format (e.g., 28/06/2023)
+- admClass: प्रवेश इयत्ता (e.g., १ ली)
+- currentClass: सध्याची इयत्ता (e.g., १ ली or ५ वी)
+- progress: प्रगती (if written, else उत्तम)
+- conduct: वर्तणूक (if written, else चांगली)
+- leaveDate: शाळा सोडल्याचा दिनांक if written
+- leaveReason: शाळा सोडण्याचे कारण if written
+- remark: शेरा if written`;
+
+        const payload = {
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: promptText },
+                {
+                  inlineData: {
+                    mimeType: 'image/jpeg',
+                    data: base64Data
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  regNo: { type: 'STRING' },
+                  prefix: { type: 'STRING' },
+                  studentName: { type: 'STRING' },
+                  fatherName: { type: 'STRING' },
+                  motherName: { type: 'STRING' },
+                  aadhaar: { type: 'STRING' },
+                  penId: { type: 'STRING' },
+                  nationality: { type: 'STRING' },
+                  motherTongue: { type: 'STRING' },
+                  religion: { type: 'STRING' },
+                  caste: { type: 'STRING' },
+                  subCaste: { type: 'STRING' },
+                  birthPlace: { type: 'STRING' },
+                  birthTaluka: { type: 'STRING' },
+                  birthDistrict: { type: 'STRING' },
+                  dobFormatted: { type: 'STRING' },
+                  dobWords: { type: 'STRING' },
+                  prevSchool: { type: 'STRING' },
+                  admDate: { type: 'STRING' },
+                  admClass: { type: 'STRING' },
+                  currentClass: { type: 'STRING' },
+                  progress: { type: 'STRING' },
+                  conduct: { type: 'STRING' },
+                  leaveDate: { type: 'STRING' },
+                  leaveReason: { type: 'STRING' },
+                  remark: { type: 'STRING' }
+                }
+              }
+            }
+          }
+        };
+
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        let response = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) break;
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+
+        if (!response || !response.ok) {
+          throw new Error('OCR API request failed');
+        }
+
+        const result = await response.json();
+        const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const extracted = JSON.parse(jsonText);
+
+        if (Array.isArray(extracted) && extracted.length > 0) {
+          stagedImportRows = extracted;
+          renderStagedImportTable();
+          showToast(`फोटोतून ${extracted.length} विद्यार्थ्यांची माहिती यशस्वीरित्या वाचली!`);
+        } else {
+          showToast('फोटोतून स्पष्ट माहिती वाचता आली नाही. कृपया जवळून स्वच्छ फोटो काढा.', 'error');
+        }
+      } catch (err) {
+        console.error('OCR Error:', err);
+        showToast('फोटो स्कॅन करताना त्रुटी आली. कृपया पुन्हा प्रयत्न करा.', 'error');
+      } finally {
+        loadingBox.classList.add('hidden');
+        event.target.value = '';
+      }
+    }
+
+    function downloadSampleExcelTemplate() {
+      const headers = [
+        'जनरल रजि नं', 'विद्यार्थ्याचे संपूर्ण नाव', 'वडिलांचे नाव', 'आईचे नाव',
+        'पालक मोबाईल', 'पेन आय डी', 'आधार नं', 'धर्म', 'जात', 'पोटजात',
+        'जन्मस्थळ', 'जन्मदिनांक (DD/MM/YYYY)', 'यापूर्वीची शाळा',
+        'प्रवेश दिनांक (DD/MM/YYYY)', 'प्रवेश इयत्ता', 'सध्याची इयत्ता'
+      ];
+      const sampleRow = [
+        '3095', 'कु. भाग्यश्री रामदास फलके', 'रामदास फलके', 'मंगला',
+        '9823249442', '20232704060', '656047751434', 'हिंदू', 'कुणबी', '',
+        'सुलतानपूर', '23/04/2017', 'नवीन',
+        '28/06/2023', '१ ली', '४ थी'
+      ];
+
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'GeneralRegister');
+        XLSX.writeFile(wb, 'नमुना_जनरल_रजिस्टर_शीट.xlsx');
+        showToast('नमुना Excel शीट डाउनलोड झाली आहे!');
+      } else {
+        const csv = '\uFEFF' + [headers.join(','), sampleRow.join(',')].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'नमुना_जनरल_रजिस्टर_शीट.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function handleExcelSheetImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          if (typeof XLSX === 'undefined') {
+            showToast('Excel वाचक लोड होत आहे, कृपया पुन्हा प्रयत्न करा.', 'error');
+            return;
+          }
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!rows || rows.length === 0) {
+            showToast('Excel शीटमध्ये कोणताही डेटा आढळला नाही.', 'error');
+            return;
+          }
+
+          stagedImportRows = rows.map(r => {
+            const getCol = (keys) => {
+              for (const k of Object.keys(r)) {
+                const cleanK = k.trim().toLowerCase();
+                if (keys.some(target => cleanK.includes(target))) {
+                  return String(r[k] || '').trim();
+                }
+              }
+              return '';
+            };
+
+            const dobVal = getCol(['जन्मदिनांक', 'जन्म तारीख', 'dob', 'birth date']);
+            return {
+              regNo: getCol(['रजि', 'reg', 'दा.खा']),
+              prefix: 'कु.',
+              studentName: getCol(['विद्यार्थ्याचे', 'विद्यार्थी', 'student', 'name']),
+              fatherName: getCol(['वडिलांचे', 'father']),
+              motherName: getCol(['आईचे', 'mother']),
+              parentMobile: getCol(['मोबाईल', 'mobile', 'phone']),
+              penId: getCol(['पेन', 'pen']),
+              aadhaar: getCol(['आधार', 'aadhaar']),
+              religion: getCol(['धर्म', 'religion']) || 'हिंदू',
+              caste: getCol(['जात', 'caste']),
+              subCaste: getCol(['पोटजात', 'sub']),
+              birthPlace: getCol(['जन्मस्थळ', 'place']) || 'सुलतानपूर',
+              dobFormatted: dobVal,
+              dobWords: convertDDMMYYYYToMarathiWords(dobVal),
+              prevSchool: getCol(['यापूर्वीची', 'previous']) || 'अंगणवाडी',
+              admDate: getCol(['प्रवेश दिनांक', 'दाखल', 'admission']),
+              admClass: getCol(['प्रवेश इयत्ता']) || '१ ली',
+              currentClass: getCol(['सध्याची', 'वर्ग', 'class']) || '१ ली'
+            };
+          }).filter(item => item.studentName || item.regNo);
+
+          if (stagedImportRows.length === 0) {
+            showToast('Excel शीटमधील रकाने जुळले नाहीत. कृपया नमुना शीट वापरा.', 'error');
+          } else {
+            renderStagedImportTable();
+            showToast(`Excel मधून ${stagedImportRows.length} नोंदी वाचल्या! खाली तपासून सेव्ह करा.`);
+          }
+        } catch (err) {
+          console.error('Excel parse error:', err);
+          showToast('Excel फाईल वाचताना त्रुटी आली.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'KanyaShalaSultanpurRegister',
+        exportedAt: new Date().toISOString(),
+        schoolSettings,
+        studentRecords
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `कन्या_शाळा_सुलतानपूर_रजिस्टर_बॅकअप_${getTodayDDMMYYYY().replace(/\//g, '-')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('बॅकअप फाईल डाउनलोड झाली आहे!');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.studentRecords)) {
+            studentRecords = parsed.studentRecords;
+            persistRecords();
+            if (parsed.schoolSettings) {
+              schoolSettings = { ...DEFAULT_SCHOOL_SETTINGS, ...parsed.schoolSettings };
+              localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(schoolSettings));
+              loadSchoolSettings();
+            }
+            renderRegisterList();
+            showToast(`यशस्वीरित्या ${studentRecords.length} नोंदी रिस्टोअर केल्या!`);
+          } else {
+            showToast('चुकीची बॅकअप फाईल निवडली आहे.', 'error');
+          }
+        } catch (err) {
+          showToast('फाईल वाचताना त्रुटी आली.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportRegisterCSV() {
+      const headers = [
+        'जनरल रजि नं', 'अनु क्र', 'पेन आय डी', 'आधार नं', 'विद्यार्थ्याचे नाव',
+        'वडिलांचे नाव', 'आईचे नाव', 'धर्म', 'जात', 'पोटजात', 'जन्मस्थळ',
+        'जन्मदिनांक', 'जन्मदिनांक अक्षरी', 'यापूर्वीची शाळा', 'प्रवेश दिनांक',
+        'प्रवेश इयत्ता', 'सध्याची इयत्ता', 'प्रगती', 'वर्तणूक', 'शाळा सोडल्याचा दिनांक',
+        'कारण', 'शेरा'
+      ];
+      const rows = studentRecords.map(r => [
+        r.regNo, r.serialNo, r.penId, r.aadhaar, r.studentName,
+        r.fatherName, r.motherName, r.religion, r.caste, r.subCaste, r.birthPlace,
+        r.dobFormatted, r.dobWords, r.prevSchool, r.admDate,
+        r.admClass, r.currentClass, r.progress, r.conduct, r.leaveDate,
+        r.leaveReason, r.remark
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `दाखल_खारीज_रजिस्टर_${getTodayDDMMYYYY().replace(/\//g, '-')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Excel (CSV) फाईल डाउनलोड झाली आहे!');
+    }
+
+    /* =========================================================================
+       9. INITIALIZATION ON PAGE LOAD
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSchoolSettings();
+      loadRecordsFromStorage();
+      loadAttendanceFromStorage();
+      document.getElementById('att-date-picker').value = getTodayIsoDate();
+      resetFormToNew();
+      renderRegisterList();
+      populatePreviewStudentDropdown();
+      renderCurrentCertificate();
+    });
+  </script>
+</body>
+</html>

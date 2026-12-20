@@ -1,0 +1,35 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val SchoolNavy = Color(0xFF0F2C59)
+val SchoolRoyalBlue = Color(0xFF1D4ED8)
+val SchoolTeal = Color(0xFF0F766E)
+val SchoolSaffron = Color(0xFFD97706)
+val SchoolMaroon = Color(0xFF7F1D1D)
+val SchoolEmerald = Color(0xFF15803D)
+val SchoolPurple = Color(0xFF6B21A8)
+val SchoolBg = Color(0xFFF3F6FB)
+val SchoolSurface = Color(0xFFFFFFFF)
+val SchoolSurfaceVariant = Color(0xFFE8EEF7)
+val SchoolTextPrimary = Color(0xFF0F172A)
+val SchoolTextSecondary = Color(0xFF475569)
+val SchoolError = Color(0xFFDC2626)
+
+// Dashboard Tile Colors matching Marathi School Dashboard
+val TileOrangeStart = Color(0xFFFB923C)
+val TileOrangeEnd = Color(0xFFEA580C)
+val TileSkyStart = Color(0xFF60A5FA)
+val TileSkyEnd = Color(0xFF2563EB)
+val TileGreenStart = Color(0xFF4ADE80)
+val TileGreenEnd = Color(0xFF16A34A)
+val TileGoldStart = Color(0xFFFACC15)
+val TileGoldEnd = Color(0xFFCA8A04)
+val TilePinkStart = Color(0xFFF472B6)
+val TilePinkEnd = Color(0xFFDB2777)
+val TileLavenderStart = Color(0xFFC084FC)
+val TileLavenderEnd = Color(0xFF7E22CE)
+val TileTealStart = Color(0xFF2DD4BF)
+val TileTealEnd = Color(0xFF0D9488)
+val TilePeachStart = Color(0xFFFDBA74)
+val TilePeachEnd = Color(0xFFE11D48)

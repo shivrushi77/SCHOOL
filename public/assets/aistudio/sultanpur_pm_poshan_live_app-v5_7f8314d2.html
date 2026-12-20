@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>शालेय पोषण आहार (PM POSHAN) - जि.प. मराठी प्राथ. कन्या शाळा सुलतानपूर</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --navy: #0f2c59;
+    --blue: #1d4ed8;
+    --teal: #0f766e;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', 'Nirmala UI', 'Mangal', sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; font-size: 14px; }
+
+  /* टॉप हेडर */
+  .top-header {
+    background: linear-gradient(90deg, #0b2545 0%, #134074 55%, #0f766e 100%);
+    color: #fff; padding: 10px 14px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .brand-box { display: flex; align-items: center; gap: 10px; }
+  .pm-badge {
+    background: #fff; color: #0b2545; font-weight: 900; font-size: 15px;
+    padding: 6px 8px; border-radius: 8px; line-height: 1; border: 2px solid #93c5fd;
+  }
+  .brand-title { font-size: 17px; font-weight: 800; margin: 0; }
+  .brand-sub { font-size: 11.5px; opacity: 0.92; margin-top: 2px; }
+  .save-app-btn {
+    background: #10b981; color: #fff; border: none; padding: 7px 12px;
+    border-radius: 7px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+
+  /* क्लास व महिना बार */
+  .filter-bar {
+    background: #fff; padding: 10px 14px; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 10px; border-bottom: 1px solid var(--border);
+  }
+  .filter-bar select {
+    width: 100%; padding: 8px 10px; border: 1.5px solid #cbd5e1;
+    border-radius: 8px; font-weight: 700; font-size: 13.5px; background: #fff; color: var(--text);
+  }
+
+  .wrap { max-width: 1200px; margin: 12px auto; padding: 0 12px; }
+  .page-view { display: none; }
+  .page-view.active { display: block; }
+
+  /* कार्ड्स */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+  }
+  .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (min-width: 768px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-card {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .stat-val { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 4px; }
+
+  /* फॉर्म व शॉर्टकट बॉक्स */
+  .entry-top-row {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+  }
+  .entry-heading { font-size: 15.5px; font-weight: 800; color: #b45309; margin: 0; }
+  .rate-pill { font-size: 12.5px; font-weight: 700; color: #1d4ed8; }
+
+  .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .f-group label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+  .f-group input, .f-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 13.5px; font-weight: 600; background: #fff; color: #0f172a;
+  }
+  .f-group input[readonly] { background: #f8fafc; color: #1e293b; }
+
+  .shortcut-panel {
+    background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .shortcut-panel h4 { margin: 0 0 8px; color: #1e3a8a; font-size: 14px; }
+  .norm-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px;
+  }
+  .norm-item { background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; }
+  .norm-item label { font-size: 11.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 3px; }
+  .norm-item input { width: 100%; padding: 5px; border: 1px solid #94a3b8; border-radius: 5px; font-weight: 700; text-align: center; }
+
+  .mat-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 8px;
+  }
+  .mat-title { font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 10px; }
+  .mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+
+  .btn {
+    padding: 8px 14px; border: none; border-radius: 8px; font-weight: 700;
+    font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: #1d4ed8; color: #fff; }
+  .btn-success { background: #15803d; color: #fff; }
+  .btn-warning { background: #d97706; color: #fff; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-outline { background: #fff; color: #1d4ed8; border: 1.5px solid #1d4ed8; }
+
+  /* तक्ते */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table.grid-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.grid-tbl th, table.grid-tbl td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: center; }
+  table.grid-tbl th { background: #1e3a8a; color: #fff; }
+  tr.row-sun { background: #fee2e2 !important; color: #991b1b; font-weight: 700; }
+  tr.row-hol { background: #fef3c7 !important; color: #92400e; font-weight: 600; }
+  tr.row-active { outline: 2px solid #2563eb; background: #eff6ff !important; }
+  .empty-saved-box {
+    text-align: center; padding: 20px; color: #64748b; font-weight: 700;
+    background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;
+  }
+
+  /* A4 अहवाल पान */
+  .rep-scroll-box {
+    overflow-x: auto;
+    padding: 4px 0;
+  }
+  .rep-sheet {
+    background: #fff;
+    border: 1px solid #94a3b8;
+    margin: 6px auto 0;
+    color: #000;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .rep-sheet.portrait {
+    width: 196mm;
+    min-height: 280mm;
+    padding: 5mm 6mm;
+  }
+  .rep-sheet.landscape {
+    width: 284mm;
+    min-height: 196mm;
+    padding: 4mm 5mm;
+  }
+  .rep-head { text-align: center; margin-bottom: 3px; }
+  .rep-head h2 { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.2; }
+  .rep-head h3 { margin: 1px 0 0; font-size: 11px; font-weight: 700; line-height: 1.2; }
+  .rep-meta {
+    display: flex; justify-content: space-between; flex-wrap: wrap;
+    font-size: 9.5px; font-weight: 700; margin-bottom: 3px; line-height: 1.25;
+  }
+  table.r-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5px;
+    line-height: 1.12;
+  }
+  table.r-tbl th, table.r-tbl td {
+    border: 1px solid #000;
+    padding: 1.5px 2px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  table.r-tbl th { background: #e2e8f0; font-weight: 700; }
+
+  .rep-sheet.portrait table.r-tbl { font-size: 8.2px; line-height: 1.08; }
+  .rep-sheet.portrait table.r-tbl th,
+  .rep-sheet.portrait table.r-tbl td { padding: 1.3px 2px; }
+
+  .rep-sheet.landscape table.r-tbl { font-size: 7.4px; line-height: 1.03; }
+  .rep-sheet.landscape table.r-tbl th,
+  .rep-sheet.landscape table.r-tbl td { padding: 0.9px 1.5px; }
+
+  .rep-sign {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-top: 8px; padding-top: 34px; font-size: 9.5px; font-weight: 700;
+    page-break-inside: avoid;
+  }
+  .sign-box {
+    text-align: center;
+    min-width: 145px;
+    border-top: 1px dotted #475569;
+    padding-top: 3px;
+  }
+
+  /* तळचा नेव्हिगेशन बार */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid #cbd5e1; display: grid; grid-template-columns: repeat(4, 1fr);
+    z-index: 99; box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+  }
+  .b-nav-btn {
+    background: none; border: none; padding: 8px 4px; font-size: 11.5px;
+    font-weight: 700; color: #475569; cursor: pointer; display: flex;
+    flex-direction: column; align-items: center; gap: 3px;
+  }
+  .b-nav-btn.active { color: #1d4ed8; background: #eff6ff; border-top: 2px solid #1d4ed8; }
+
+  @page {
+    size: A4;
+    margin: 5mm;
+  }
+  @media print {
+    .top-header, .filter-bar, .summary-grid, .bottom-nav, .no-print { display: none !important; }
+    html, body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+    }
+    .wrap {
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .rep-scroll-box {
+      overflow: visible !important;
+      padding: 0 !important;
+    }
+    .rep-sheet {
+      border: none !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      min-height: auto !important;
+      page-break-after: avoid;
+      page-break-inside: avoid;
+    }
+    .rep-sheet.portrait table.r-tbl { font-size: 8pt !important; line-height: 1.06 !important; }
+    .rep-sheet.portrait table.r-tbl th,
+    .rep-sheet.portrait table.r-tbl td { padding: 1.2px 2px !important; }
+
+    .rep-sheet.landscape table.r-tbl { font-size: 7pt !important; line-height: 1.02 !important; }
+    .rep-sheet.landscape table.r-tbl th,
+    .rep-sheet.landscape table.r-tbl td { padding: 0.8px 1.2px !important; }
+    .rep-sign { margin-top: 4px !important; padding-top: 28px !important; font-size: 8.5pt !important; }
+  }
+</style>
+<style id="dynamicPrintOrientationStyle"></style>
+</head>
+<body>
+
+<div class="top-header no-print">
+  <div class="brand-box">
+    <div class="pm-badge">PM<br><span style="font-size:9px;color:#1d4ed8;">POSHAN</span></div>
+    <div>
+      <div class="brand-title">शालेय पोषण आहार (PM POSHAN)</div>
+      <div class="brand-sub" id="topSubLine">जि. प. मराठी प्राथ. कन्या शाळा सुलतानपूर 27040601902 | वर्ग १ ते ५ | माहे: डिसेंबर 2026</div>
+    </div>
+  </div>
+  <button class="save-app-btn no-print" onclick="exportBackupJSON()">⬇️ ॲप सेव्ह करा</button>
+</div>
+
+<div class="filter-bar no-print">
+  <select id="selClass" onchange="onContextChange()">
+    <option value="1to5">वर्ग १ ते ५</option>
+    <option value="6to8">वर्ग ६ ते ८</option>
+  </select>
+  <select id="selMonthYear" onchange="onContextChange()"></select>
+</div>
+
+<div class="wrap">
+
+  <!-- ४ समरी कार्ड्स -->
+  <div class="summary-grid no-print" id="summaryCards">
+    <div class="stat-card">
+      <div class="stat-label">अन्न शिजवलेले दिवस</div>
+      <div class="stat-val" id="sumCookedDays">0 दिवस</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">एकूण ताट संख्या</div>
+      <div class="stat-val" id="sumTotalPlates">0 ताट</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">शिल्लक तांदूळ</div>
+      <div class="stat-val" id="sumRemRice">0 kg</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">शिल्लक अनुदान</div>
+      <div class="stat-val" id="sumRemFund">₹ 0.00</div>
+    </div>
+  </div>
+
+  <!-- TAB 1: दैनंदिन नोंद -->
+  <div id="view-daily" class="page-view active">
+    <div class="card">
+      <div class="entry-top-row">
+        <h2 class="entry-heading">✍️ दैनंदिन नोंद भरा (सेव्ह केल्यावर तो दिवस खाली एक-एक करून जोडला जातो)</h2>
+        <div class="rate-pill" id="rateDisplay">प्राथमिक दर: ₹ 2.36 / विद्यार्थी</div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="f-group">
+          <label>दिनांक (तारीख)</label>
+          <select id="entryDaySelect" onchange="onDaySelectChange()"></select>
+        </div>
+        <div class="f-group">
+          <label>वार व आठवडा</label>
+          <input type="text" id="entryDayWeek" readonly>
+        </div>
+        <div class="f-group">
+          <label>दिवसाचा प्रकार (सुट्टी / कार्यदिवस)</label>
+          <select id="entryDayType" onchange="onDayTypeChange()">
+            <option value="working">कार्यदिवस (अन्न शिजवलेले)</option>
+            <option value="govt_holiday">शासकीय सुट्टी</option>
+            <option value="other_holiday">इतर सुट्टी</option>
+            <option value="sunday" disabled>रविवार सुट्टी (आपोआप)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="f-group">
+          <label>मेनू निवडा (ड्रॉप-डाऊन यादी)</label>
+          <select id="entryMenuSelect" onchange="onMenuSelectChange()"></select>
+        </div>
+        <div class="f-group">
+          <label>पदार्थाचे नाव</label>
+          <input type="text" id="entryDishName" readonly>
+        </div>
+        <div class="f-group">
+          <label>एकूण पटसंख्या</label>
+          <input type="number" id="entryPat" min="0" oninput="onLiveNumbersInput()">
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="f-group">
+          <label>लाभार्थी (ताटांची संख्या)</label>
+          <input type="number" id="entryBeneficiaries" min="0" placeholder="संख्या टाका..." oninput="onLiveNumbersInput()">
+        </div>
+        <div class="f-group">
+          <label>इंधन व भाजीपाला खर्च (रु.)</label>
+          <input type="text" id="entryFundCost" readonly>
+        </div>
+        <div class="f-group" style="justify-content:flex-end; align-items:flex-end; flex-direction:row; gap:8px; padding-top:22px;">
+          <button class="btn btn-success" onclick="saveCurrentDay()">💾 नोंद सेव्ह करा</button>
+          <button class="btn btn-primary" onclick="goToReports()">📄 तयार अहवाल पहा</button>
+        </div>
+      </div>
+
+      <div class="mat-box">
+        <div class="mat-title">वापरलेले साहित्य (तांदूळ किलोग्रॅम [kg] मध्ये व इतर सर्व साहित्य ग्रॅम [g] मध्ये) — लाभार्थी संख्या टाकताच आपोआप मोजले जाते:</div>
+        <div class="mat-grid" id="liveMaterialsGrid"></div>
+      </div>
+    </div>
+
+    <!-- ज्या दिवसांची माहिती भरली व सेव्ह केली तेच दिवस एक-एक करून येथे दिसतील -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f2c59;">
+          📌 भरलेल्या व सेव्ह केलेल्या दिवसांची नोंद (<span id="savedCountBadge">0 दिवस</span>)
+        </h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="addCurrentSundayIfNeeded()">+ रविवार सुट्टी नोंद जोडा</button>
+        </div>
+      </div>
+
+      <div id="savedDaysArea"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: साठा (स्टॉक) -->
+  <div id="view-stock" class="page-view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#0f2c59;">📦 धान्यादी साठा व पुढील महिन्यात कॅरी फॉरवर्ड</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-warning" onclick="carryForwardFromPrev()">⬅️ मागील महिन्याची अखेर शिल्लक आणा</button>
+          <button class="btn btn-primary" onclick="carryForwardToNext()">➡️ पुढील महिन्यात शिल्लक पाठवा</button>
+          <button class="btn btn-success" onclick="saveStockSettings()">💾 साठा सेव्ह करा</button>
+        </div>
+      </div>
+
+      <div class="form-grid-3" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+        <div class="f-group"><label>तांदूळ प्राप्त दिनांक</label><input type="date" id="stRiceDate"></div>
+        <div class="f-group"><label>धान्यादी वस्तू प्राप्त दिनांक</label><input type="date" id="stGrocDate"></div>
+        <div class="f-group"><label>अनुदान सुरुवातीची शिल्लक (रु.)</label><input type="number" step="0.01" id="stFundOp"></div>
+        <div class="f-group"><label>अनुदान चालू प्राप्त (रु.)</label><input type="number" step="0.01" id="stFundRec"></div>
+        <div class="f-group"><label>मागणी दिवस (प्रपत्र ब)</label><input type="number" id="stDemandDays"></div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="grid-tbl">
+          <thead>
+            <tr>
+              <th>अ.क्र.</th><th>वस्तूचे नाव</th><th>मागील शिल्लक (kg)</th><th>चालू प्राप्त (kg)</th>
+              <th>एकूण (kg)</th><th>वापर (kg)</th><th>अखेर शिल्लक (kg)</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: मेनू सेटिंग व शॉर्टकट मास्टर -->
+  <div id="view-menu" class="page-view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#0f2c59;">🍛 मेनू सेटिंग व शॉर्टकट प्रमाण मास्टर (<span id="menuClassBadge">वर्ग १ ते ५</span>)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-danger" onclick="resetRecipes()">मूळ शासन पाककृती रिसेट</button>
+          <button class="btn btn-success" onclick="saveRecipesList()">💾 सर्व बदल सेव्ह करा</button>
+        </div>
+      </div>
+
+      <div class="shortcut-panel" style="background:#fefce8; border-color:#fde047;">
+        <h4 style="color:#854d0e;">📅 १. आठवडा रिपीट व कस्टमाईज सेटिंग (ऑप्शनल ऑटोमॅटिक)</h4>
+        <div class="form-grid-3" style="margin-bottom:8px;">
+          <div class="f-group">
+            <label>आठवडा पॅटर्न निवडा:</label>
+            <select id="weekPatternSelect" onchange="onWeekPatternChange()">
+              <option value="alt_13_24">ऑटो रिपीट: १ ला व ३ रा आठवडा समान | २ रा व ४ था आठवडा समान</option>
+              <option value="same_all">ऑटो रिपीट: चारही आठवडे १ ल्या आठवड्याचाच मेनू</option>
+              <option value="custom_manual">कस्टमाईज (प्रत्येक दिवसाचा मेनू स्वतंत्रपणे निवडता येईल)</option>
+            </select>
+          </div>
+          <div class="f-group" style="justify-content:flex-end; padding-top:20px;">
+            <button class="btn btn-warning" onclick="applyMenuCycleToMonth()">🔄 चालू महिन्याच्या सर्व दिवसांवर हा पॅटर्न लागू करा</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcut-panel">
+        <h4>⚡ २. शॉर्टकट मास्टर — एकाच ठिकाणी प्रमाण भरा (सर्व मेनूमध्ये आपोआप लागू होईल)</h4>
+        <p style="font-size:12px; color:#1e3a8a; margin:0 0 8px;">
+          * येथे <b>तांदूळ व मसाले (मीठ, हळद, मसाला, मोहरी, तेल, जिरे)</b> टाकताच ते <b>सर्व १२ मेनूमध्ये</b> आपोआप भरले जातात. तसेच खालील <b>कडधान्य/डाळींचे प्रमाण</b> टाकताच ते त्या-त्या डिशच्या रकान्यात आपोआप जातात!
+        </p>
+
+        <div style="font-weight:800; font-size:12.5px; color:#0f766e; margin-bottom:6px;">अ) सर्व मेनूमध्ये समान राहणारे घटक (तांदूळ व मसाले — प्रति विद्यार्थी ग्रॅम/मि.ली.):</div>
+        <div class="norm-grid" id="commonNormsGrid"></div>
+
+        <div style="font-weight:800; font-size:12.5px; color:#b45309; margin:12px 0 6px;">ब) कडधान्य / डाळींचे प्रमाण (त्या-त्या डिशच्या दिवशी आपोआप लागू होणारे — प्रति विद्यार्थी ग्रॅम):</div>
+        <div class="norm-grid" id="pulsesNormsGrid"></div>
+
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="applyShortcutMasterToAllRecipes()">⚡ वरील सर्व प्रमाणे सर्व १२ मेनूमध्ये एका क्लिकवर भरा</button>
+        </div>
+      </div>
+
+      <h4 style="margin:12px 0 6px; color:#0f2c59; font-size:14px;">📋 ३. आठवडा १ व २ पाककृती तक्ता (कोणत्याही रकान्यात थेट बदल केल्यास इतर रकानेही आपोआप अपडेट होतात):</h4>
+      <div id="menuEditorArea"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: अहवाल (सर्व ४ अहवाल - A4 फिटिंग) -->
+  <div id="view-reports" class="page-view">
+    <div class="card no-print">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <label style="font-weight:700;">अहवाल:</label>
+          <select id="repSelect" onchange="renderReportSheet()" style="padding:7px 10px; border-radius:7px; border:1px solid #94a3b8; font-weight:700;">
+            <option value="r1">१. दैनंदिन खर्च नोंदवही भाग-१ (तांदूळ)</option>
+            <option value="r2">२. दैनंदिन खर्च नोंदवही भाग-२ (धान्यादी माल)</option>
+            <option value="r3">३. राष्ट्रीय मध्यान्ह भोजन प्रपत्र-ब</option>
+            <option value="r4">४. ऑनलाईन मासिक माहिती पत्रक</option>
+          </select>
+
+          <label style="font-weight:700;">A4 आकार:</label>
+          <select id="repOrient" onchange="renderReportSheet()" style="padding:7px 10px; border-radius:7px; border:1px solid #94a3b8; font-weight:700;">
+            <option value="portrait">उभे A4 (Portrait)</option>
+            <option value="landscape" selected>आडवे A4 (Landscape)</option>
+          </select>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-primary" onclick="printA4Report()">🖨️ A4 प्रिंट</button>
+          <button class="btn btn-danger" onclick="exportReportPDF()">📄 A4 PDF (पूर्ण १ पान)</button>
+          <button class="btn btn-success" onclick="exportReportExcel(false)">📊 Excel</button>
+          <button class="btn btn-warning" onclick="exportReportExcel(true)">📚 सर्व ४ Excel</button>
+          <button class="btn btn-outline" onclick="exportReportWord()">📝 Word</button>
+        </div>
+      </div>
+      <div style="font-size:11.5px; color:#15803d; font-weight:700; margin-top:6px;">
+        ✅ सर्व अहवाल A4 पानाच्या मापाप्रमाणे सेट केले आहेत — खालची एकूण ओळ व स्वाक्षरी न कापता एकाच A4 पानावर पूर्ण येतील.
+      </div>
+    </div>
+
+    <div class="rep-scroll-box">
+      <div id="reportSheetContainer" class="rep-sheet landscape"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- तळचा नेव्हिगेशन बार -->
+<div class="bottom-nav no-print">
+  <button class="b-nav-btn active" id="nav-daily" onclick="switchBottomTab('daily')">
+    <span>📝</span><span>दैनंदिन नोंद</span>
+  </button>
+  <button class="b-nav-btn" id="nav-stock" onclick="switchBottomTab('stock')">
+    <span>📦</span><span>साठा (स्टॉक)</span>
+  </button>
+  <button class="b-nav-btn" id="nav-menu" onclick="switchBottomTab('menu')">
+    <span>🍛</span><span>मेनू सेटिंग</span>
+  </button>
+  <button class="b-nav-btn" id="nav-reports" onclick="switchBottomTab('reports')">
+    <span>📊</span><span>अहवाल</span>
+  </button>
+</div>
+
+<script>
+const ITEMS = [
+  { key: 'rice', name: 'तांदूळ', unit: 'kg', isRice: true },
+  { key: 'moongDal', name: 'मुंगडाळ', unit: 'g' },
+  { key: 'turDal', name: 'तूर डाळ', unit: 'g' },
+  { key: 'masoorDal', name: 'मसूर डाळ', unit: 'g' },
+  { key: 'matki', name: 'मटकी', unit: 'g' },
+  { key: 'wholeMoong', name: 'मूग', unit: 'g' },
+  { key: 'chawli', name: 'चवळी', unit: 'g' },
+  { key: 'harbhara', name: 'हरभरा', unit: 'g' },
+  { key: 'watana', name: 'वाटाणा', unit: 'g' },
+  { key: 'soyaWadi', name: 'सोया वडी', unit: 'g' },
+  { key: 'jeera', name: 'जिरे', unit: 'g' },
+  { key: 'mohari', name: 'मोहरी', unit: 'g' },
+  { key: 'halad', name: 'हळद', unit: 'g' },
+  { key: 'masala', name: 'मसाला', unit: 'g' },
+  { key: 'oil', name: 'तेल', unit: 'g' },
+  { key: 'salt', name: 'मीठ', unit: 'g' }
+];
+
+const COMMON_KEYS = ['rice', 'salt', 'halad', 'masala', 'mohari', 'oil', 'jeera'];
+const PULSE_KEYS = ['watana', 'harbhara', 'chawli', 'turDal', 'wholeMoong', 'matki', 'masoorDal', 'moongDal', 'soyaWadi'];
+
+const MONTHS_MR = ['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_MR = ['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+
+const DEFAULT_RECIPES = [
+  { id: 'w1d1', week: 1, dow: 1, name: 'व्हेजिटेबल पुलाव', mainPulses: ['watana'], p1: { rice:100, watana:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, watana:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w1d2', week: 1, dow: 2, name: 'चवळी खिचडी', mainPulses: ['chawli'], p1: { rice:100, chawli:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, chawli:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w1d3', week: 1, dow: 3, name: 'मटार पुलाव', mainPulses: ['watana'], p1: { rice:100, watana:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, watana:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w1d4', week: 1, dow: 4, name: 'मुग शेवगा वरण भात', mainPulses: ['turDal', 'wholeMoong'], p1: { rice:100, turDal:10, wholeMoong:10, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, turDal:15, wholeMoong:15, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w1d5', week: 1, dow: 5, name: 'सोयाबीन वडी पुलाव', mainPulses: ['soyaWadi'], p1: { rice:100, soyaWadi:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, soyaWadi:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w1d6', week: 1, dow: 6, name: 'मसुरी पुलाव', mainPulses: ['masoorDal'], p1: { rice:100, masoorDal:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, masoorDal:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+
+  { id: 'w2d1', week: 2, dow: 1, name: 'मोड आलेल्या मटकीची उसळ व भात', mainPulses: ['matki'], p1: { rice:100, matki:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, matki:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w2d2', week: 2, dow: 2, name: 'मसाले भात', mainPulses: ['watana'], p1: { rice:100, watana:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, watana:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w2d3', week: 2, dow: 3, name: 'चवळी खिचडी (२रा आठवडा)', mainPulses: ['chawli'], p1: { rice:100, chawli:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, chawli:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w2d4', week: 2, dow: 4, name: 'व्हेजिटेबल पुलाव (२रा आठवडा)', mainPulses: ['watana'], p1: { rice:100, watana:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, watana:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w2d5', week: 2, dow: 5, name: 'चणा / हरभरा पुलाव', mainPulses: ['harbhara'], p1: { rice:100, harbhara:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, harbhara:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } },
+  { id: 'w2d6', week: 2, dow: 6, name: 'मुगदाळ खिचडी', mainPulses: ['moongDal'], p1: { rice:100, moongDal:20, salt:1.3, halad:0.15, masala:1.4, mohari:0.1, oil:5, jeera:0.1 }, p2: { rice:150, moongDal:30, salt:1.4, halad:0.3, masala:2.2, mohari:0.1, oil:7.5, jeera:0.1 } }
+];
+
+const DEFAULT_MASTER_NORMS = {
+  '1to5': {
+    rice: 100, salt: 1.3, halad: 0.15, masala: 1.4, mohari: 0.1, oil: 5, jeera: 0.1,
+    watana: 20, harbhara: 20, chawli: 20, turDal: 10, wholeMoong: 10, matki: 20, masoorDal: 20, moongDal: 20, soyaWadi: 20
+  },
+  '6to8': {
+    rice: 150, salt: 1.4, halad: 0.3, masala: 2.2, mohari: 0.1, oil: 7.5, jeera: 0.1,
+    watana: 30, harbhara: 30, chawli: 30, turDal: 15, wholeMoong: 15, matki: 30, masoorDal: 30, moongDal: 30, soyaWadi: 30
+  }
+};
+
+const SCHOOL_INFO = {
+  name: 'जि. प. मराठी प्राथ. कन्या शाळा सुलतानपूर',
+  udise: '27040601902',
+  kendra: 'सुलतानपूर',
+  taluka: 'लोणार',
+  district: 'बुलढाणा',
+  pat1to5: 113,
+  pat6to8: 0,
+  rate1to5: 2.36,
+  rate6to8: 3.54,
+  cooks: [
+    { name: 'सौ. मंदा सुभाष गायकवाड', gender: 'स्त्री', cat: 'NT', bpl: 'होय', pay: 2500 },
+    { name: 'सौ. मंगला समाधान धांडे', gender: 'स्त्री', cat: 'OBC', bpl: 'नाही', pay: 2500 }
+  ]
+};
+
+let state = {
+  recipes: JSON.parse(localStorage.getItem('sultanpur_pmp_recipes_v2')) || JSON.parse(JSON.stringify(DEFAULT_RECIPES)),
+  masterNorms: JSON.parse(localStorage.getItem('sultanpur_pmp_master_v2')) || JSON.parse(JSON.stringify(DEFAULT_MASTER_NORMS)),
+  weekPattern: localStorage.getItem('sultanpur_pmp_pattern_v2') || 'alt_13_24',
+  months: JSON.parse(localStorage.getItem('sultanpur_pmp_months_v3')) || {},
+  activeDay: 1
+};
+
+function initApp() {
+  const mySel = document.getElementById('selMonthYear');
+  [2026, 2027].forEach(y => {
+    for (let m = 0; m < 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = `${y}_${m}`;
+      opt.textContent = `${MONTHS_EN[m]} ${y} (${MONTHS_MR[m]})`;
+      if (y === 2026 && m === 11) opt.selected = true;
+      mySel.appendChild(opt);
+    }
+  });
+
+  document.getElementById('weekPatternSelect').value = state.weekPattern;
+  onContextChange();
+}
+
+function getMonthKey() {
+  const cg = document.getElementById('selClass').value;
+  const my = document.getElementById('selMonthYear').value;
+  return `${my}_${cg}`;
+}
+
+function getWeekNumberInMonth(y, m, d) {
+  return Math.floor((d - 1) / 7) + 1;
+}
+
+function getRecipeByPattern(y, m, d, dow) {
+  if (dow === 0) return null;
+  const wkNum = getWeekNumberInMonth(y, m, d);
+  let targetWeek = 1;
+  if (state.weekPattern === 'same_all') {
+    targetWeek = 1;
+  } else {
+    targetWeek = (wkNum % 2 === 1) ? 1 : 2;
+  }
+  return state.recipes.find(r => r.week === targetWeek && r.dow === dow) || state.recipes[0];
+}
+
+// सुरुवातीला कोणताही दिवस भरलेला नसतो; फक्त सेव्ह केलेले दिवस (saved: true) यादीत जोडले जातात
+function ensureMonthData(key) {
+  if (!state.months[key]) {
+    const [yStr, mStr, cg] = key.split('_');
+    const y = parseInt(yStr), m = parseInt(mStr);
+    const dim = new Date(y, m + 1, 0).getDate();
+    const defPat = cg === '1to5' ? SCHOOL_INFO.pat1to5 : SCHOOL_INFO.pat6to8;
+
+    const days = [];
+    for (let d = 1; d <= dim; d++) {
+      const dow = new Date(y, m, d).getDay();
+      const isSun = dow === 0;
+      const rec = getRecipeByPattern(y, m, d, dow);
+      days.push({
+        day: d,
+        dow: dow,
+        type: isSun ? 'sunday' : 'working',
+        pat: defPat,
+        beneficiaries: 0,
+        recipeId: isSun ? '' : rec.id,
+        saved: false
+      });
+    }
+
+    const stock = {};
+    ITEMS.forEach(it => stock[it.key] = { opening: 0, received: 0 });
+
+    state.months[key] = {
+      days,
+      stock,
+      riceDate: '',
+      grocDate: '',
+      fundOp: 0,
+      fundRec: 0,
+      demandDays: 20
+    };
+  }
+  return state.months[key];
+}
+
+function onContextChange() {
+  const cg = document.getElementById('selClass').value;
+  const [yStr, mStr] = document.getElementById('selMonthYear').value.split('_');
+  const y = parseInt(yStr), m = parseInt(mStr);
+  const mData = ensureMonthData(getMonthKey());
+
+  const cgLabel = cg === '1to5' ? 'वर्ग १ ते ५' : 'वर्ग ६ ते ८';
+  const rate = cg === '1to5' ? SCHOOL_INFO.rate1to5 : SCHOOL_INFO.rate6to8;
+
+  document.getElementById('topSubLine').textContent =
+    `${SCHOOL_INFO.name} ${SCHOOL_INFO.udise} | ${cgLabel} | माहे: ${MONTHS_MR[m]} ${y}`;
+  document.getElementById('rateDisplay').textContent = `${cgLabel} दर: ₹ ${rate.toFixed(2)} / विद्यार्थी`;
+  document.getElementById('menuClassBadge').textContent = cgLabel;
+
+  const dSel = document.getElementById('entryDaySelect');
+  const prevDay = state.activeDay <= mData.days.length ? state.activeDay : 1;
+  dSel.innerHTML = '';
+  mData.days.forEach(dObj => {
+    const opt = document.createElement('option');
+    opt.value = dObj.day;
+    const dd = String(dObj.day).padStart(2, '0');
+    const mm = String(m + 1).padStart(2, '0');
+    opt.textContent = `${dd}/${mm}/${y} (${DAYS_MR[dObj.dow].slice(0,3)})`;
+    if (dObj.day === prevDay) opt.selected = true;
+    dSel.appendChild(opt);
+  });
+
+  const menuSel = document.getElementById('entryMenuSelect');
+  menuSel.innerHTML = '';
+  state.recipes.forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = `आठवडा ${r.week} (${DAYS_MR[r.dow]}) : ${r.name}`;
+    menuSel.appendChild(opt);
+  });
+
+  renderShortcutMasterInputs();
+  renderMenuEditor();
+  loadDayIntoForm(prevDay);
+  refreshAllViews();
+}
+
+function renderShortcutMasterInputs() {
+  const cg = document.getElementById('selClass').value;
+  const norms = state.masterNorms[cg];
+  const itemNameMap = {};
+  ITEMS.forEach(it => itemNameMap[it.key] = it.name);
+
+  const cGrid = document.getElementById('commonNormsGrid');
+  cGrid.innerHTML = '';
+  COMMON_KEYS.forEach(k => {
+    const div = document.createElement('div');
+    div.className = 'norm-item';
+    div.innerHTML = `
+      <label>${itemNameMap[k]} (g/ml)</label>
+      <input type="number" step="0.05" value="${norms[k] || 0}" oninput="onMasterNormInput('${k}', this.value)">
+    `;
+    cGrid.appendChild(div);
+  });
+
+  const pGrid = document.getElementById('pulsesNormsGrid');
+  pGrid.innerHTML = '';
+  PULSE_KEYS.forEach(k => {
+    const div = document.createElement('div');
+    div.className = 'norm-item';
+    div.innerHTML = `
+      <label>${itemNameMap[k]} (g)</label>
+      <input type="number" step="0.5" value="${norms[k] || 0}" oninput="onMasterNormInput('${k}', this.value)">
+    `;
+    pGrid.appendChild(div);
+  });
+}
+
+function onMasterNormInput(itemKey, rawVal) {
+  const cg = document.getElementById('selClass').value;
+  const prop = cg === '1to5' ? 'p1' : 'p2';
+  const val = parseFloat(rawVal) || 0;
+  state.masterNorms[cg][itemKey] = val;
+
+  if (COMMON_KEYS.includes(itemKey)) {
+    state.recipes.forEach(r => {
+      r[prop][itemKey] = val;
+    });
+  } else if (PULSE_KEYS.includes(itemKey)) {
+    state.recipes.forEach(r => {
+      if (r.mainPulses && r.mainPulses.includes(itemKey)) {
+        r[prop][itemKey] = val;
+      }
+    });
+  }
+
+  saveRecipesAndMasterSilent();
+  renderMenuEditor();
+  updateLiveMaterialsPreview();
+  refreshAllViews();
+}
+
+function applyShortcutMasterToAllRecipes() {
+  const cg = document.getElementById('selClass').value;
+  const prop = cg === '1to5' ? 'p1' : 'p2';
+  const norms = state.masterNorms[cg];
+
+  state.recipes.forEach(r => {
+    COMMON_KEYS.forEach(k => { r[prop][k] = parseFloat(norms[k]) || 0; });
+    PULSE_KEYS.forEach(k => {
+      if (r.mainPulses && r.mainPulses.includes(k)) {
+        r[prop][k] = parseFloat(norms[k]) || 0;
+      } else {
+        r[prop][k] = 0;
+      }
+    });
+  });
+
+  saveRecipesAndMasterSilent();
+  renderMenuEditor();
+  updateLiveMaterialsPreview();
+  refreshAllViews();
+  alert('शॉर्टकट मास्टरमधील सर्व प्रमाणे अचूकपणे त्या-त्या मेनूमध्ये लागू झाली आहेत!');
+}
+
+function onWeekPatternChange() {
+  state.weekPattern = document.getElementById('weekPatternSelect').value;
+  localStorage.setItem('sultanpur_pmp_pattern_v2', state.weekPattern);
+  if (state.weekPattern !== 'custom_manual') {
+    applyMenuCycleToMonth(true);
+  }
+}
+
+function applyMenuCycleToMonth(silent = false) {
+  if (state.weekPattern === 'custom_manual') {
+    if (!silent) alert('तुम्ही "कस्टमाईज" पर्याय निवडला आहे. तुम्ही प्रत्येक दिवसाचा मेनू स्वतंत्रपणे बदलू शकता.');
+    return;
+  }
+  const [yStr, mStr] = document.getElementById('selMonthYear').value.split('_');
+  const y = parseInt(yStr), m = parseInt(mStr);
+  const mData = ensureMonthData(getMonthKey());
+  mData.days.forEach(d => {
+    if (d.dow !== 0) {
+      const rec = getRecipeByPattern(y, m, d.day, d.dow);
+      if (rec) d.recipeId = rec.id;
+    }
+  });
+  saveStateSilent();
+  loadDayIntoForm(state.activeDay);
+  refreshAllViews();
+  if (!silent) alert('निवडलेल्या आठवडा पॅटर्ननुसार मेनू अपडेट झाला आहे!');
+}
+
+function renderMenuEditor() {
+  const cg = document.getElementById('selClass').value;
+  const prop = cg === '1to5' ? 'p1' : 'p2';
+  const area = document.getElementById('menuEditorArea');
+  const cols = ['rice','watana','harbhara','chawli','turDal','wholeMoong','matki','masoorDal','moongDal','soyaWadi','salt','halad','masala','mohari','oil','jeera'];
+  const labelMap = { rice:'तांदूळ', watana:'वाटाणा', harbhara:'हरभरा', chawli:'चवळी', turDal:'तूर', wholeMoong:'मूग', matki:'मटकी', masoorDal:'मसूर', moongDal:'मुगडाळ', soyaWadi:'सोयावडी', salt:'मीठ', halad:'हळद', masala:'मसाला', mohari:'मोहरी', oil:'तेल', jeera:'जिरे' };
+
+  let h = `<div class="tbl-wrap"><table class="grid-tbl"><thead><tr><th>आठवडा</th><th>वार</th><th>पाककृतीचे नाव</th>${cols.map(k=>`<th>${labelMap[k]}<br>(g)</th>`).join('')}</tr></thead><tbody>`;
+  state.recipes.forEach((r, idx) => {
+    h += `<tr>
+      <td>आ.${r.week}</td><td>${DAYS_MR[r.dow]}</td>
+      <td><input type="text" style="width:165px;" value="${r.name}" onchange="state.recipes[${idx}].name=this.value; saveRecipesAndMasterSilent(); onContextChange();"></td>
+      ${cols.map(k => {
+        const isCommon = COMMON_KEYS.includes(k);
+        const bgStyle = isCommon ? 'background:#f0fdf4;' : '';
+        return `<td><input type="number" step="0.05" style="width:52px;text-align:center;${bgStyle}" value="${r[prop][k]||0}" onchange="onTableCellEdit(${idx},'${k}',this.value)"></td>`;
+      }).join('')}
+    </tr>`;
+  });
+  h += `</tbody></table></div>`;
+  area.innerHTML = h;
+}
+
+function onTableCellEdit(idx, k, rawVal) {
+  const cg = document.getElementById('selClass').value;
+  const prop = cg === '1to5' ? 'p1' : 'p2';
+  const v = parseFloat(rawVal) || 0;
+
+  if (COMMON_KEYS.includes(k)) {
+    state.masterNorms[cg][k] = v;
+    state.recipes.forEach(r => { r[prop][k] = v; });
+    renderShortcutMasterInputs();
+    renderMenuEditor();
+  } else {
+    state.recipes[idx][prop][k] = v;
+    if (v > 0 && state.recipes[idx].mainPulses && state.recipes[idx].mainPulses.includes(k)) {
+      state.masterNorms[cg][k] = v;
+      renderShortcutMasterInputs();
+    }
+  }
+  saveRecipesAndMasterSilent();
+  updateLiveMaterialsPreview();
+  refreshAllViews();
+}
+
+function saveRecipesAndMasterSilent() {
+  localStorage.setItem('sultanpur_pmp_recipes_v2', JSON.stringify(state.recipes));
+  localStorage.setItem('sultanpur_pmp_master_v2', JSON.stringify(state.masterNorms));
+}
+
+function saveRecipesList() {
+  saveRecipesAndMasterSilent();
+  onContextChange();
+  alert('मेनू व सर्व प्रमाणे यशस्वीरित्या सेव्ह झाली आहेत!');
+}
+
+function resetRecipes() {
+  if (confirm('मूळ शासन पाककृती व प्रमाणे रिसेट करायची का?')) {
+    state.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+    state.masterNorms = JSON.parse(JSON.stringify(DEFAULT_MASTER_NORMS));
+    saveRecipesAndMasterSilent();
+    onContextChange();
+  }
+}
+
+function onDaySelectChange() {
+  const d = parseInt(document.getElementById('entryDaySelect').value);
+  state.activeDay = d;
+  loadDayIntoForm(d);
+  renderSavedDaysList();
+}
+
+function loadDayIntoForm(dayNum) {
+  const [yStr, mStr] = document.getElementById('selMonthYear').value.split('_');
+  const y = parseInt(yStr), m = parseInt(mStr);
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === dayNum) || mData.days[0];
+  state.activeDay = dObj.day;
+
+  const wk = getWeekNumberInMonth(y, m, dObj.day);
+  document.getElementById('entryDayWeek').value = `${DAYS_MR[dObj.dow]} (${wk}रा आठवडा)`;
+
+  const typeSel = document.getElementById('entryDayType');
+  if (dObj.dow === 0) {
+    typeSel.value = 'sunday';
+    typeSel.disabled = true;
+  } else {
+    typeSel.disabled = false;
+    typeSel.value = dObj.type;
+  }
+
+  const rec = state.recipes.find(r => r.id === dObj.recipeId) || state.recipes[0];
+  document.getElementById('entryMenuSelect').value = rec.id;
+  document.getElementById('entryDishName').value = rec.name;
+  document.getElementById('entryPat').value = dObj.pat;
+  document.getElementById('entryBeneficiaries').value = dObj.beneficiaries;
+
+  updateLiveMaterialsPreview();
+}
+
+function onDayTypeChange() {
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === state.activeDay);
+  const newType = document.getElementById('entryDayType').value;
+  dObj.type = newType;
+  if (newType !== 'working') {
+    dObj.beneficiaries = 0;
+    document.getElementById('entryBeneficiaries').value = 0;
+  }
+  updateLiveMaterialsPreview();
+}
+
+function onMenuSelectChange() {
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === state.activeDay);
+  const recId = document.getElementById('entryMenuSelect').value;
+  const rec = state.recipes.find(r => r.id === recId) || state.recipes[0];
+  dObj.recipeId = rec.id;
+  document.getElementById('entryDishName').value = rec.name;
+  updateLiveMaterialsPreview();
+}
+
+// फक्त वरचा लाईव्ह प्रिव्ह्यू मोजतो; तक्त्यात व अहवालात 'सेव्ह' केल्यावरच दिवस वाढत जातो
+function onLiveNumbersInput() {
+  const cg = document.getElementById('selClass').value;
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === state.activeDay);
+  const pat = parseInt(document.getElementById('entryPat').value) || 0;
+  const ben = parseInt(document.getElementById('entryBeneficiaries').value) || 0;
+  const rate = cg === '1to5' ? SCHOOL_INFO.rate1to5 : SCHOOL_INFO.rate6to8;
+  const rec = state.recipes.find(r => r.id === dObj.recipeId) || state.recipes[0];
+  const norms = cg === '1to5' ? rec.p1 : rec.p2;
+
+  const effBen = dObj.type === 'working' ? ben : 0;
+  const fund = +(effBen * rate).toFixed(2);
+  document.getElementById('entryFundCost').value = `₹ ${fund.toFixed(2)}`;
+
+  const grid = document.getElementById('liveMaterialsGrid');
+  grid.innerHTML = '';
+  ITEMS.forEach(it => {
+    const gm = parseFloat(norms[it.key]) || 0;
+    const val = effBen > 0 ? (it.isRice ? +((effBen * gm) / 1000).toFixed(3) : +((effBen * gm)).toFixed(2)) : 0;
+    const div = document.createElement('div');
+    div.className = 'f-group';
+    div.innerHTML = `<label>${it.name} (${it.unit})</label><input type="text" value="${val}" readonly>`;
+    grid.appendChild(div);
+  });
+}
+
+function updateLiveMaterialsPreview() {
+  onLiveNumbersInput();
+}
+
+// नोंद सेव्ह केल्यावर हा दिवस सेव्हड यादीत जोडला जातो व पुढचा दिवस आपोआप निवडला जातो
+function saveCurrentDay() {
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === state.activeDay);
+  const pat = parseInt(document.getElementById('entryPat').value) || 0;
+  const ben = parseInt(document.getElementById('entryBeneficiaries').value) || 0;
+  const recId = document.getElementById('entryMenuSelect').value;
+
+  dObj.pat = pat;
+  dObj.recipeId = recId;
+  dObj.beneficiaries = dObj.type === 'working' ? ben : 0;
+  dObj.saved = true;
+
+  saveStateSilent();
+  refreshAllViews();
+
+  // पुढच्या दिवसावर सहज जाता यावे म्हणून select अपडेट करणे
+  if (state.activeDay < mData.days.length) {
+    const nextD = state.activeDay + 1;
+    state.activeDay = nextD;
+    document.getElementById('entryDaySelect').value = nextD;
+    loadDayIntoForm(nextD);
+    renderSavedDaysList();
+  }
+  alert(`दिनांक ${dObj.day} ची नोंद सेव्ह झाली आहे आणि ती खालील यादीत जोडली गेली!`);
+}
+
+function addCurrentSundayIfNeeded() {
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === state.activeDay);
+  if (!dObj) return;
+  dObj.saved = true;
+  saveStateSilent();
+  refreshAllViews();
+}
+
+function deleteSavedDay(dayNum) {
+  const mData = ensureMonthData(getMonthKey());
+  const dObj = mData.days.find(x => x.day === dayNum);
+  if (!dObj) return;
+  dObj.saved = false;
+  dObj.beneficiaries = 0;
+  saveStateSilent();
+  refreshAllViews();
+}
+
+function calcDayUsage(dObj, cg) {
+  if (!dObj.saved || dObj.type !== 'working' || !dObj.beneficiaries || dObj.beneficiaries <= 0) {
+    return { mats: {}, fund: 0 };
+  }
+  const rec = state.recipes.find(r => r.id === dObj.recipeId) || state.recipes[0];
+  const norms = cg === '1to5' ? rec.p1 : rec.p2;
+  const rate = cg === '1to5' ? SCHOOL_INFO.rate1to5 : SCHOOL_INFO.rate6to8;
+  const ben = dObj.beneficiaries;
+
+  const mats = {};
+  ITEMS.forEach(it => {
+    const gm = parseFloat(norms[it.key]) || 0;
+    mats[it.key] = it.isRice ? +((ben * gm) / 1000).toFixed(3) : +((ben * gm)).toFixed(2);
+  });
+  const fund = +(ben * rate).toFixed(2);
+  return { mats, fund };
+}
+
+function computeMonthSummary(key) {
+  const cg = key.split('_')[2];
+  const mData = ensureMonthData(key);
+  let cookedDays = 0, workingDays = 0, totalPlates = 0, totalFund = 0;
+  const usedKg = {};
+  ITEMS.forEach(it => usedKg[it.key] = 0);
+
+  mData.days.forEach(d => {
+    if (d.saved && d.type === 'working') {
+      workingDays++;
+      if (d.beneficiaries > 0) {
+        cookedDays++;
+        totalPlates += d.beneficiaries;
+        const u = calcDayUsage(d, cg);
+        totalFund += u.fund;
+        ITEMS.forEach(it => {
+          const kgVal = it.isRice ? (u.mats[it.key] || 0) : ((u.mats[it.key] || 0) / 1000);
+          usedKg[it.key] = +(usedKg[it.key] + kgVal).toFixed(4);
+        });
+      }
+    }
+  });
+
+  const riceOp = parseFloat(mData.stock.rice?.opening) || 0;
+  const riceRec = parseFloat(mData.stock.rice?.received) || 0;
+  const remRice = +((riceOp + riceRec) - usedKg.rice).toFixed(3);
+
+  const fundTot = (parseFloat(mData.fundOp) || 0) + (parseFloat(mData.fundRec) || 0);
+  const remFund = +(fundTot - totalFund).toFixed(2);
+
+  return { cookedDays, workingDays, totalPlates, totalFund: +totalFund.toFixed(2), usedKg, remRice, remFund };
+}
+
+function refreshAllViews() {
+  const sum = computeMonthSummary(getMonthKey());
+  document.getElementById('sumCookedDays').textContent = `${sum.cookedDays} दिवस`;
+  document.getElementById('sumTotalPlates').textContent = `${sum.totalPlates} ताट`;
+  document.getElementById('sumRemRice').textContent = `${sum.remRice} kg`;
+  document.getElementById('sumRemFund').textContent = `₹ ${sum.remFund.toFixed(2)}`;
+
+  renderSavedDaysList();
+  renderStockView();
+  renderReportSheet();
+}
+
+// फक्त ज्या दिवसांची नोंद सेव्ह केली आहे तेच दिवस एक-एक करून येथे दाखवणे
+function renderSavedDaysList() {
+  const cg = document.getElementById('selClass').value;
+  const mData = ensureMonthData(getMonthKey());
+  const savedList = mData.days.filter(d => d.saved);
+  const area = document.getElementById('savedDaysArea');
+
+  document.getElementById('savedCountBadge').textContent = `${savedList.length} दिवस नोंदवलेले`;
+
+  if (savedList.length === 0) {
+    area.innerHTML = `<div class="empty-saved-box">अद्याप कोणताही दिवस सेव्ह केलेला नाही. वर १ तारखेची माहिती भरून <b>'💾 नोंद सेव्ह करा'</b> दाबा — ती नोंद येथे १, २... असे एक-एक करून दिसेल.</div>`;
+    return;
+  }
+
+  let rowsHtml = '';
+  savedList.forEach((d, idx) => {
+    const u = calcDayUsage(d, cg);
+    const rec = state.recipes.find(r => r.id === d.recipeId) || state.recipes[0];
+    let statusTxt = 'कार्यदिवस';
+    let rowClass = '';
+    if (d.dow === 0) { statusTxt = 'रविवार सुट्टी'; rowClass = 'row-sun'; }
+    else if (d.type === 'govt_holiday') { statusTxt = 'शासकीय सुट्टी'; rowClass = 'row-hol'; }
+    else if (d.type === 'other_holiday') { statusTxt = 'इतर सुट्टी'; rowClass = 'row-hol'; }
+
+    rowsHtml += `
+      <tr class="${rowClass}">
+        <td><b>${idx + 1}</b></td>
+        <td><b>${d.day}</b></td>
+        <td>${DAYS_MR[d.dow]}</td>
+        <td>${statusTxt}</td>
+        <td>${d.pat}</td>
+        <td><b>${d.type === 'working' ? d.beneficiaries : '-'}</b></td>
+        <td style="text-align:left;">${d.type === 'working' ? rec.name : statusTxt}</td>
+        <td>${d.type === 'working' && d.beneficiaries > 0 ? (u.mats.rice || 0).toFixed(3) : '-'}</td>
+        <td>${d.type === 'working' && d.beneficiaries > 0 ? u.fund.toFixed(2) : '-'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-outline" style="padding:3px 7px; font-size:11px;" onclick="editSavedDay(${d.day})">बदला</button>
+          <button class="btn btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deleteSavedDay(${d.day})">काढून टाका</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  area.innerHTML = `
+    <div class="tbl-wrap">
+      <table class="grid-tbl">
+        <thead>
+          <tr>
+            <th>क्र.</th><th>दि.</th><th>वार</th><th>स्थिती</th><th>पट</th>
+            <th>ताट संख्या</th><th>पाककृती (मेनू)</th><th>तांदूळ (kg)</th><th>इंधन रु.</th><th>कृती</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function editSavedDay(dayNum) {
+  state.activeDay = dayNum;
+  document.getElementById('entryDaySelect').value = dayNum;
+  loadDayIntoForm(dayNum);
+  renderSavedDaysList();
+  window.scrollTo({ top: 120, behavior: 'smooth' });
+}
+
+// स्टॉक व कॅरी फॉरवर्ड
+function renderStockView() {
+  const key = getMonthKey();
+  const mData = ensureMonthData(key);
+  const sum = computeMonthSummary(key);
+
+  document.getElementById('stRiceDate').value = mData.riceDate || '';
+  document.getElementById('stGrocDate').value = mData.grocDate || '';
+  document.getElementById('stFundOp').value = mData.fundOp || 0;
+  document.getElementById('stFundRec').value = mData.fundRec || 0;
+  document.getElementById('stDemandDays').value = mData.demandDays || 20;
+
+  const tbody = document.getElementById('stockTableBody');
+  tbody.innerHTML = '';
+  ITEMS.forEach((it, idx) => {
+    const st = mData.stock[it.key] || { opening: 0, received: 0 };
+    const op = parseFloat(st.opening) || 0;
+    const rec = parseFloat(st.received) || 0;
+    const tot = +(op + rec).toFixed(4);
+    const used = sum.usedKg[it.key] || 0;
+    const rem = +(tot - used).toFixed(4);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td style="text-align:left; font-weight:700;">${it.name}</td>
+      <td><input type="number" step="0.001" style="width:90px;text-align:center;" value="${op}" onchange="updateStockVal('${it.key}','opening',this.value)"></td>
+      <td><input type="number" step="0.001" style="width:90px;text-align:center;" value="${rec}" onchange="updateStockVal('${it.key}','received',this.value)"></td>
+      <td><b>${tot}</b></td>
+      <td>${used}</td>
+      <td style="font-weight:700; color:${rem < 0 ? '#dc2626' : '#15803d'};">${rem}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateStockVal(itemKey, field, raw) {
+  const mData = ensureMonthData(getMonthKey());
+  mData.stock[itemKey][field] = parseFloat(raw) || 0;
+  saveStateSilent();
+  refreshAllViews();
+}
+
+function saveStockSettings() {
+  const mData = ensureMonthData(getMonthKey());
+  mData.riceDate = document.getElementById('stRiceDate').value;
+  mData.grocDate = document.getElementById('stGrocDate').value;
+  mData.fundOp = parseFloat(document.getElementById('stFundOp').value) || 0;
+  mData.fundRec = parseFloat(document.getElementById('stFundRec').value) || 0;
+  mData.demandDays = parseInt(document.getElementById('stDemandDays').value) || 20;
+  saveStateSilent();
+  refreshAllViews();
+  alert('स्टॉक माहिती सेव्ह झाली!');
+}
+
+function carryForwardToNext() {
+  const cg = document.getElementById('selClass').value;
+  let [y, m] = document.getElementById('selMonthYear').value.split('_').map(Number);
+  const currKey = `${y}_${m}_${cg}`;
+  const currData = ensureMonthData(currKey);
+  const currSum = computeMonthSummary(currKey);
+
+  let nm = m + 1, ny = y;
+  if (nm > 11) { nm = 0; ny++; }
+  const nextKey = `${ny}_${nm}_${cg}`;
+  const nextData = ensureMonthData(nextKey);
+
+  ITEMS.forEach(it => {
+    const tot = (parseFloat(currData.stock[it.key]?.opening) || 0) + (parseFloat(currData.stock[it.key]?.received) || 0);
+    const rem = +(tot - (currSum.usedKg[it.key] || 0)).toFixed(4);
+    nextData.stock[it.key].opening = rem;
+  });
+  nextData.fundOp = currSum.remFund;
+  saveStateSilent();
+  alert(`${MONTHS_MR[nm]} ${ny} या पुढील महिन्यात शिल्लक साठा व अनुदान कॅरी फॉरवर्ड झाले आहे!`);
+}
+
+function carryForwardFromPrev() {
+  const cg = document.getElementById('selClass').value;
+  let [y, m] = document.getElementById('selMonthYear').value.split('_').map(Number);
+  let pm = m - 1, py = y;
+  if (pm < 0) { pm = 11; py--; }
+  const prevKey = `${py}_${pm}_${cg}`;
+  if (!state.months[prevKey]) {
+    alert('मागील महिन्याचा डेटा सापडला नाही.');
+    return;
+  }
+  const prevData = ensureMonthData(prevKey);
+  const prevSum = computeMonthSummary(prevKey);
+  const currData = ensureMonthData(getMonthKey());
+
+  ITEMS.forEach(it => {
+    const tot = (parseFloat(prevData.stock[it.key]?.opening) || 0) + (parseFloat(prevData.stock[it.key]?.received) || 0);
+    currData.stock[it.key].opening = +(tot - (prevSum.usedKg[it.key] || 0)).toFixed(4);
+  });
+  currData.fundOp = prevSum.remFund;
+  saveStateSilent();
+  refreshAllViews();
+  alert('मागील महिन्याची अखेर शिल्लक चालू महिन्यात ओढली गेली!');
+}
+
+// अहवाल तयार करणे (अहवालात पूर्ण १ ते ३१ दिवस नमुना/तक्त्याप्रमाणे राहतात; भरलेल्या दिवसांची आकडेवारी व एकूण लागतात)
+function buildReportHTML(rType) {
+  const cg = document.getElementById('selClass').value;
+  const [yStr, mStr] = document.getElementById('selMonthYear').value.split('_');
+  const y = parseInt(yStr), m = parseInt(mStr);
+  const mTitle = `${MONTHS_MR[m]} ${y}`;
+  const cgTitle = cg === '1to5' ? 'इ. १ ली ते ५ वी' : 'इ. ६ वी ते ८ वी';
+  const mData = ensureMonthData(getMonthKey());
+  const sum = computeMonthSummary(getMonthKey());
+  const rate = cg === '1to5' ? SCHOOL_INFO.rate1to5 : SCHOOL_INFO.rate6to8;
+
+  if (rType === 'r1') {
+    const rOp = parseFloat(mData.stock.rice?.opening) || 0;
+    const rRec = parseFloat(mData.stock.rice?.received) || 0;
+    let bal = +(rOp + rRec).toFixed(3);
+
+    const bodyRows = mData.days.map(d => {
+      if (d.dow === 0) return `<tr style="background:#f8fafc;"><td>${d.day}</td><td>${DAYS_MR[d.dow]}</td><td>${d.saved ? d.pat : ''}</td><td></td><td></td><td></td><td colspan="3"><b>रविवार सुट्टी</b></td><td></td></tr>`;
+      if (d.saved && d.type !== 'working') {
+        const lbl = d.type === 'govt_holiday' ? 'शासकीय सुट्टी' : 'इतर सुट्टी';
+        return `<tr style="background:#fffbeb;"><td>${d.day}</td><td>${DAYS_MR[d.dow]}</td><td>${d.pat}</td><td></td><td></td><td></td><td colspan="3"><b>${lbl}</b></td><td></td></tr>`;
+      }
+      if (d.saved && d.type === 'working' && d.beneficiaries > 0) {
+        const u = calcDayUsage(d, cg);
+        const usedR = +(u.mats.rice || 0).toFixed(3);
+        const prevB = bal;
+        bal = +(bal - usedR).toFixed(3);
+        return `<tr><td>${d.day}</td><td>${DAYS_MR[d.dow]}</td><td>${d.pat}</td><td>${prevB}</td><td>${d.day===1?rRec:''}</td><td>${prevB}</td><td>${d.beneficiaries}</td><td>${usedR}</td><td>${bal}</td><td></td></tr>`;
+      }
+      return `<tr><td>${d.day}</td><td>${DAYS_MR[d.dow]}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    }).join('');
+
+    return `
+      <div class="rep-head">
+        <h2>प्रधानमंत्री पोषणशक्ती निर्माण योजना (${cgTitle})</h2>
+        <h3>शाळा स्तरावर ठेवण्याची दैनंदिन खर्च नोंदवही भाग-१ (तांदळाचे हिशोब)</h3>
+      </div>
+      <div class="rep-meta">
+        <span>शाळेचे नाव : ${SCHOOL_INFO.name} ${SCHOOL_INFO.udise}</span>
+        <span>केंद्र : ${SCHOOL_INFO.kendra}</span>
+        <span>महिना : ${mTitle} (तांदूळ किलोग्रॅममध्ये)</span>
+      </div>
+      <table class="r-tbl">
+        <thead><tr><th>दिनांक</th><th>वार</th><th>पटसंख्या</th><th>मागील शिल्लक</th><th>चालू प्राप्त</th><th>एकूण तांदूळ</th><th>लाभार्थी (ताट)</th><th>शिजवलेला तांदूळ</th><th>अखेर शिल्लक</th><th>स्वाक्षरी</th></tr></thead>
+        <tbody>
+          ${bodyRows}
+          <tr style="font-weight:700;background:#e2e8f0;"><td colspan="3">एकूण</td><td>${rOp}</td><td>${rRec}</td><td>${+(rOp+rRec).toFixed(3)}</td><td>${sum.totalPlates}</td><td>${sum.usedKg.rice}</td><td>${sum.remRice}</td><td></td></tr>
+        </tbody>
+      </table>
+      <div class="rep-sign"><span class="sign-box">मुख्याध्यापक स्वाक्षरी</span><span style="padding-bottom:3px;">टीप : टोल फ्री क्र. १८००२३३९९८८</span><span class="sign-box">अध्यक्ष - शा.व्य. समिती</span></div>
+    `;
+  }
+
+  if (rType === 'r2') {
+    const otherItems = ITEMS.filter(x => !x.isRice);
+    const rows = mData.days.map(d => {
+      if (d.dow === 0) return `<tr><td>${d.day}</td><td style="text-align:left;">रविवार सुट्टी</td><td></td><td></td><td colspan="${otherItems.length+1}"><b>रविवार सुट्टी</b></td></tr>`;
+      if (d.saved && d.type !== 'working') {
+        const lbl = d.type === 'govt_holiday' ? 'शासकीय सुट्टी' : 'इतर सुट्टी';
+        return `<tr><td>${d.day}</td><td style="text-align:left;">${lbl}</td><td></td><td></td><td colspan="${otherItems.length+1}"><b>${lbl}</b></td></tr>`;
+      }
+      if (d.saved && d.type === 'working' && d.beneficiaries > 0) {
+        const rec = state.recipes.find(r => r.id === d.recipeId) || state.recipes[0];
+        const u = calcDayUsage(d, cg);
+        return `<tr>
+          <td>${d.day}</td><td style="text-align:left;white-space:nowrap;">${rec.name}</td><td>${d.pat}</td><td>${d.beneficiaries}</td>
+          ${otherItems.map(it => `<td>${u.mats[it.key] > 0 ? +(u.mats[it.key]/1000).toFixed(4) : ''}</td>`).join('')}
+          <td>${u.fund.toFixed(2)}</td>
+        </tr>`;
+      }
+      return `<tr><td>${d.day}</td><td></td><td></td><td></td>${otherItems.map(()=>'<td></td>').join('')}<td></td></tr>`;
+    }).join('');
+
+    return `
+      <div class="rep-head">
+        <h2>प्रधानमंत्री पोषणशक्ती निर्माण योजना (${cgTitle})</h2>
+        <h3>शाळा स्तरावर ठेवण्याची दैनंदिन खर्च नोंदवही भाग-२ (धान्यादी मालाचा हिशोब)</h3>
+      </div>
+      <div class="rep-meta">
+        <span>शाळेचे नाव : ${SCHOOL_INFO.name} ${SCHOOL_INFO.udise}</span>
+        <span>केंद्र : ${SCHOOL_INFO.kendra}</span>
+        <span>महिना : ${mTitle} | दर: ₹${rate}/विद्यार्थी</span>
+      </div>
+      <table class="r-tbl">
+        <thead>
+          <tr><th>दि.</th><th>तपशील</th><th>पट</th><th>ताट</th>${otherItems.map(it=>`<th>${it.name}</th>`).join('')}<th>खर्च रु.</th></tr>
+          <tr><td colspan="4"><b>मागील शिल्लक (kg)</b></td>${otherItems.map(it=>`<td>${mData.stock[it.key]?.opening||0}</td>`).join('')}<td>-</td></tr>
+          <tr><td colspan="4"><b>चालू प्राप्त (kg)</b></td>${otherItems.map(it=>`<td>${mData.stock[it.key]?.received||0}</td>`).join('')}<td>-</td></tr>
+        </thead>
+        <tbody>
+          ${rows}
+          <tr style="font-weight:700;background:#e2e8f0;"><td colspan="3">एकूण वापर</td><td>${sum.totalPlates}</td>${otherItems.map(it=>`<td>${sum.usedKg[it.key]}</td>`).join('')}<td>${sum.totalFund.toFixed(2)}</td></tr>
+          <tr style="font-weight:700;background:#dcfce7;"><td colspan="4">अखेर शिल्लक</td>${otherItems.map(it=>{const t=(mData.stock[it.key]?.opening||0)+(mData.stock[it.key]?.received||0);return`<td>${+(t-sum.usedKg[it.key]).toFixed(4)}</td>`;}).join('')}<td>-</td></tr>
+        </tbody>
+      </table>
+      <div class="rep-sign"><span class="sign-box">मुख्याध्यापक स्वाक्षरी</span><span class="sign-box">अध्यक्ष - शाळा व्यवस्थापन समिती</span></div>
+    `;
+  }
+
+  if (rType === 'r3') {
+    const paySum = SCHOOL_INFO.cooks.reduce((a,b)=>a+(b.pay||0),0);
+    const dDays = parseInt(mData.demandDays)||20;
+    const itemRows = ITEMS.map((it, i) => {
+      const op = parseFloat(mData.stock[it.key]?.opening)||0;
+      const rec = parseFloat(mData.stock[it.key]?.received)||0;
+      const tot = +(op+rec).toFixed(4);
+      const u = sum.usedKg[it.key]||0;
+      const rem = +(tot-u).toFixed(4);
+      const avg = sum.cookedDays > 0 ? u / sum.cookedDays : 0;
+      const dem = Math.max(0, +((avg*dDays)-rem).toFixed(2));
+      return `<tr><td>${i+1}</td><td style="text-align:left;"><b>${it.name}</b></td><td>${op}</td><td>${rec}</td><td>${tot}</td><td>${u}</td><td><b>${rem}</b></td><td>${dem}</td><td></td></tr>`;
+    }).join('');
+
+    return `
+      <div class="rep-head">
+        <h2>राष्ट्रीय मध्यान्ह भोजन योजना कार्यक्रम प्रपत्र ब (${cgTitle})</h2>
+        <h3>शाळेने केंद्रप्रमुखांना दरमहा १ तारखेपर्यंत द्यावयाचा अहवाल (२ प्रतीत)</h3>
+      </div>
+      <div class="rep-meta">
+        <span>शाळा : ${SCHOOL_INFO.name} ${SCHOOL_INFO.udise}</span>
+        <span>केंद्र : ${SCHOOL_INFO.kendra} | ता. : ${SCHOOL_INFO.taluka} | जि. : ${SCHOOL_INFO.district}</span>
+        <span>महिना : ${mTitle}</span>
+      </div>
+      <div class="rep-meta">
+        <span>पटसंख्या : ${cg==='1to5'?SCHOOL_INFO.pat1to5:SCHOOL_INFO.pat6to8}</span>
+        <span>एकूण उपस्थित : ${sum.totalPlates}</span>
+        <span>कार्यदिवस : ${sum.workingDays} | शिजवलेले दिवस : ${sum.cookedDays}</span>
+      </div>
+      <table class="r-tbl">
+        <thead><tr><th>अ.क्र.</th><th>वस्तूचे नाव</th><th>मागील शिल्लक</th><th>चालू प्राप्त</th><th>एकूण (३+४)</th><th>वापर</th><th>शिल्लक (५-६)</th><th>पुढील मागणी (${dDays} दि.)</th><th>शेरा</th></tr></thead>
+        <tbody>${itemRows}</tbody>
+      </table>
+      <div style="margin-top:6px;font-size:10px;font-weight:700;line-height:1.4;">
+        <div>१) महिन्यातील ताटांची एकूण संख्या : ${sum.totalPlates}</div>
+        <div>२) इंधन व भाजीपाल्यासाठी खर्च केलेले अनुदान रु.: ₹${sum.totalFund.toFixed(2)} (${sum.totalPlates} × ₹${rate})</div>
+        <div>३) स्वयंपाकी तथा मदतनीस मानधन रु.: ₹${paySum.toFixed(2)} (संख्या: ${SCHOOL_INFO.cooks.length})</div>
+      </div>
+      <div class="rep-sign"><span style="padding-bottom:3px;">दिनांक : ____/____/${y}</span><span class="sign-box">मुख्याध्यापक / सचिव शा.व्य.समिती</span><span class="sign-box">केंद्रप्रमुख (${SCHOOL_INFO.kendra})</span></div>
+    `;
+  }
+
+  const k1 = `${y}_${m}_1to5`, k2 = `${y}_${m}_6to8`;
+  const s1 = computeMonthSummary(k1), s2 = computeMonthSummary(k2);
+  const d1 = ensureMonthData(k1), d2 = ensureMonthData(k2);
+
+  return `
+    <div class="rep-head">
+      <h2>शालेय पोषण आहार योजना ऑनलाईन मासिक माहिती पत्रक</h2>
+      <h3>शाळेचे नाव : ${SCHOOL_INFO.name} ${SCHOOL_INFO.udise} | माहे : ${mTitle}</h3>
+    </div>
+    <table class="r-tbl" style="margin-bottom:8px;">
+      <thead><tr><th>तपशील</th><th>वर्ग १ ते ५ (दर ₹${SCHOOL_INFO.rate1to5})</th><th>वर्ग ६ ते ८ (दर ₹${SCHOOL_INFO.rate6to8})</th></tr></thead>
+      <tbody>
+        <tr><td style="text-align:left;"><b>या महिन्याचे शालेय दिवस किती ?</b></td><td>${s1.workingDays}</td><td>${SCHOOL_INFO.pat6to8>0?s2.workingDays:'-'}</td></tr>
+        <tr><td style="text-align:left;"><b>प्रत्यक्षात या महिन्यात अन्न शिजवलेले दिवस</b></td><td>${s1.cookedDays}</td><td>${SCHOOL_INFO.pat6to8>0?s2.cookedDays:'-'}</td></tr>
+        <tr><td style="text-align:left;"><b>या महिन्यातील एकूण ताटांची संख्या</b></td><td><b>${s1.totalPlates}</b></td><td><b>${SCHOOL_INFO.pat6to8>0?s2.totalPlates:'-'}</b></td></tr>
+      </tbody>
+    </table>
+    <table class="r-tbl" style="margin-bottom:8px;">
+      <thead><tr><th>स्वयंपाकी मदतनीसाचे नाव</th><th>स्त्री/पुरुष</th><th>जात प्रवर्ग</th><th>दारिद्र्य रेषेखाली?</th><th>दरमहा मानधन</th><th>शेरा</th></tr></thead>
+      <tbody>${SCHOOL_INFO.cooks.map(c=>`<tr><td>${c.name}</td><td>${c.gender}</td><td>${c.cat}</td><td>${c.bpl}</td><td>${c.pay}/-</td><td></td></tr>`).join('')}</tbody>
+    </table>
+    <table class="r-tbl" style="margin-bottom:8px;">
+      <thead>
+        <tr><th colspan="4">वर्ग १ ते ५ खर्चाचा अहवाल (रु.)</th><th colspan="4">वर्ग ६ ते ८ खर्चाचा अहवाल (रु.)</th></tr>
+        <tr><th>सुरुवातीची शिल्लक</th><th>प्राप्त रुपये</th><th>झालेला खर्च</th><th>अखेर शिल्लक</th><th>सुरुवातीची शिल्लक</th><th>प्राप्त रुपये</th><th>झालेला खर्च</th><th>अखेर शिल्लक</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${(d1.fundOp||0).toFixed(2)}</td><td>${(d1.fundRec||0).toFixed(2)}</td><td><b>${s1.totalFund.toFixed(2)}</b></td><td><b>${s1.remFund.toFixed(2)}</b></td>
+          <td>${SCHOOL_INFO.pat6to8>0?(d2.fundOp||0).toFixed(2):''}</td><td>${SCHOOL_INFO.pat6to8>0?(d2.fundRec||0).toFixed(2):''}</td><td>${SCHOOL_INFO.pat6to8>0?s2.totalFund.toFixed(2):''}</td><td>${SCHOOL_INFO.pat6to8>0?s2.remFund.toFixed(2):''}</td>
+        </tr>
+      </tbody>
+    </table>
+    <table class="r-tbl">
+      <thead>
+        <tr><th colspan="4">वर्ग १ ते ५ तांदूळ (कि.ग्रॅ.)</th><th colspan="4">वर्ग ६ ते ८ तांदूळ (कि.ग्रॅ.)</th></tr>
+        <tr><th>सुरुवातीची शिल्लक</th><th>प्राप्त तांदूळ</th><th>शिजवलेला तांदूळ</th><th>अखेर शिल्लक</th><th>सुरुवातीची शिल्लक</th><th>प्राप्त तांदूळ</th><th>शिजवलेला तांदूळ</th><th>अखेर शिल्लक</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${d1.stock.rice?.opening||0}</td><td>${d1.stock.rice?.received||0}</td><td><b>${s1.usedKg.rice}</b></td><td><b>${s1.remRice}</b></td>
+          <td>${SCHOOL_INFO.pat6to8>0?(d2.stock.rice?.opening||0):''}</td><td>${SCHOOL_INFO.pat6to8>0?(d2.stock.rice?.received||0):''}</td><td>${SCHOOL_INFO.pat6to8>0?s2.usedKg.rice:''}</td><td>${SCHOOL_INFO.pat6to8>0?s2.remRice:''}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="rep-sign"><span></span><span class="sign-box" style="min-width:210px;">मुख्याध्यापक स्वाक्षरी व शिक्का<br>${SCHOOL_INFO.name}</span></div>
+  `;
+}
+
+function updateDynamicPrintPageRule() {
+  const orient = document.getElementById('repOrient').value;
+  const styleEl = document.getElementById('dynamicPrintOrientationStyle');
+  styleEl.textContent = `@media print { @page { size: A4 ${orient}; margin: 5mm; } }`;
+}
+
+function renderReportSheet() {
+  const rType = document.getElementById('repSelect').value;
+  const orient = document.getElementById('repOrient').value;
+  const box = document.getElementById('reportSheetContainer');
+  box.className = `rep-sheet ${orient}`;
+  box.innerHTML = buildReportHTML(rType);
+  updateDynamicPrintPageRule();
+}
+
+function printA4Report() {
+  renderReportSheet();
+  setTimeout(() => {
+    window.print();
+  }, 100);
+}
+
+function getAutoName(tag, ext) {
+  const [yStr, mStr] = document.getElementById('selMonthYear').value.split('_');
+  const cg = document.getElementById('selClass').value === '1to5' ? '1_ते_5' : '6_ते_8';
+  return `PM_POSHAN_${tag}_${cg}_${MONTHS_MR[parseInt(mStr)]}_${yStr}.${ext}`;
+}
+
+function exportReportPDF() {
+  const rType = document.getElementById('repSelect').value;
+  const orient = document.getElementById('repOrient').value;
+  const mapName = { r1: 'नोंदवही_भाग1', r2: 'नोंदवही_भाग2', r3: 'प्रपत्र_ब', r4: 'मासिक_माहिती' };
+  const sourceEl = document.getElementById('reportSheetContainer');
+
+  const isLand = orient === 'landscape';
+  const targetWidthPx = isLand ? 1080 : 750;
+  const maxPageHeightPx = isLand ? 730 : 1060;
+
+  const clone = sourceEl.cloneNode(true);
+  clone.style.width = targetWidthPx + 'px';
+  clone.style.minHeight = 'auto';
+  clone.style.margin = '0';
+  clone.style.padding = '10px 12px';
+  clone.style.border = 'none';
+  clone.style.boxShadow = 'none';
+  clone.style.background = '#ffffff';
+  clone.style.position = 'fixed';
+  clone.style.left = '-9999px';
+  clone.style.top = '0';
+  document.body.appendChild(clone);
+
+  const actualH = clone.scrollHeight;
+  if (actualH > maxPageHeightPx) {
+    const scaleFactor = +(maxPageHeightPx / actualH).toFixed(3);
+    clone.style.transformOrigin = 'top left';
+    clone.style.transform = `scale(${scaleFactor})`;
+    clone.style.width = Math.round(targetWidthPx / scaleFactor) + 'px';
+  }
+
+  const opt = {
+    margin: [4, 4, 4, 4],
+    filename: getAutoName(mapName[rType], 'pdf'),
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      scrollY: 0,
+      windowWidth: isLand ? 1200 : 850
+    },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: orient },
+    pagebreak: { mode: ['avoid-all'] }
+  };
+
+  html2pdf().set(opt).from(clone).save().then(() => {
+    document.body.removeChild(clone);
+  }).catch(() => {
+    if (document.body.contains(clone)) document.body.removeChild(clone);
+  });
+}
+
+function exportReportExcel(allFour) {
+  const wb = XLSX.utils.book_new();
+  if (allFour) {
+    ['r1','r2','r3','r4'].forEach((k, idx) => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = buildReportHTML(k);
+      const tbls = tmp.querySelectorAll('table');
+      const target = tbls[tbls.length - 1];
+      if (target) XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(target), `अहवाल_${idx+1}`);
+    });
+    XLSX.writeFile(wb, getAutoName('सर्व_4_अहवाल', 'xlsx'));
+  } else {
+    const rType = document.getElementById('repSelect').value;
+    const mapName = { r1: 'नोंदवही_भाग1', r2: 'नोंदवही_भाग2', r3: 'प्रपत्र_ब', r4: 'मासिक_माहिती' };
+    const tmp = document.createElement('div');
+    tmp.innerHTML = buildReportHTML(rType);
+    tmp.querySelectorAll('table').forEach((t, i) => {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t), `Sheet_${i+1}`);
+    });
+    XLSX.writeFile(wb, getAutoName(mapName[rType], 'xlsx'));
+  }
+}
+
+function exportReportWord() {
+  const rType = document.getElementById('repSelect').value;
+  const orient = document.getElementById('repOrient').value;
+  const mapName = { r1: 'नोंदवही_भाग1', r2: 'नोंदवही_भाग2', r3: 'प्रपत्र_ब', r4: 'मासिक_माहिती' };
+  const pageCss = orient === 'landscape' ? '@page { size: A4 landscape; margin: 0.7cm; }' : '@page { size: A4 portrait; margin: 0.7cm; }';
+  const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>${pageCss} table{width:100%;border-collapse:collapse;} th,td{border:1px solid #000;padding:2px;text-align:center;font-size:8.5pt;} .rep-sign{margin-top:34pt;display:flex;justify-content:space-between;font-weight:bold;} .sign-box{border-top:1px solid #000;padding-top:3pt;text-align:center;}</style></head><body>${document.getElementById('reportSheetContainer').innerHTML}</body></html>`;
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = getAutoName(mapName[rType], 'doc');
+  a.click();
+}
+
+function switchBottomTab(tabName) {
+  ['daily','stock','menu','reports'].forEach(t => {
+    document.getElementById(`view-${t}`).classList.toggle('active', t === tabName);
+    document.getElementById(`nav-${t}`).classList.toggle('active', t === tabName);
+  });
+  if (tabName === 'reports') renderReportSheet();
+  if (tabName === 'stock') renderStockView();
+}
+
+function goToReports() {
+  switchBottomTab('reports');
+}
+
+function saveStateSilent() {
+  localStorage.setItem('sultanpur_pmp_months_v3', JSON.stringify(state.months));
+}
+
+function exportBackupJSON() {
+  saveStateSilent();
+  saveRecipesAndMasterSilent();
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+  const a = document.createElement('a');
+  a.href = dataStr;
+  a.download = `PM_POSHAN_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+initApp();
+</script>
+</body>
+</html>
